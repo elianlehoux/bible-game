@@ -40,6 +40,11 @@ h1, p { margin: 0; }
 
 .timer { font-weight: 700; font-size: 0.92rem; font-variant-numeric: tabular-nums; color: var(--gold); }
 .timer.low { color: #ffb38a; }
+/* Relato: el narrador cuenta mientras se camina, sin detener el juego. */
+.relato { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); width: min(560px, calc(100% - 24px)); padding: 12px 16px 10px;
+  display: grid; gap: 5px; text-align: center; pointer-events: none; }
+.relato-text { font-family: var(--font-display); font-size: 1.06rem; line-height: 1.4; }
+.relato-ref { font-size: 0.75rem; color: var(--ink-dim); }
 .blackout { position: absolute; inset: 0; background: #120e09; opacity: 0; pointer-events: none; transition: opacity 0.35s; z-index: 5; }
 .blackout.on { opacity: 1; }
 .levels { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -51,6 +56,9 @@ h1, p { margin: 0; }
 .topbtns { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); display: flex; gap: 8px; }
 .iconbtn { width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); cursor: pointer; padding: 0; }
 .iconbtn svg { width: 20px; height: 20px; }
+.iconbtn .mute-x { display: none; }
+.iconbtn[aria-pressed="false"] .mute-x { display: inline; }
+.iconbtn[aria-pressed="false"] { opacity: 0.7; }
 
 .area { position: absolute; top: 19%; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; white-space: nowrap;
   font-family: var(--font-display); font-size: clamp(1.4rem, 4vw, 2.2rem); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55); transition: opacity 0.8s; }

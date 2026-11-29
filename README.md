@@ -2,7 +2,7 @@
 
 Juego bíblico 3D que corre en el navegador del teléfono y se puede instalar como app. Lo hace un grupo pequeño de ingenieros, usando IA para programar y para producir contenido.
 
-> **Estado:** primer episodio jugable, *La honda de David* (1 Samuel 17), en cuatro niveles: el pastor de Belén (el león), el encargo de Isaí, el camino al valle de Ela y el valle de Ela. El progreso se guarda en el navegador.
+> **Estado:** primer episodio jugable, *La honda de David* (1 Samuel 17), en cuatro niveles: el pastor de Belén (el león), el encargo de Isaí, el camino al valle de Ela (un viaje narrado con 1 S 17:1–21) y el valle de Ela. Tiene música de fondo generada en el navegador (`src/game/music.ts`) y el progreso se guarda en el navegador.
 
 ## Jugar y desarrollar
 

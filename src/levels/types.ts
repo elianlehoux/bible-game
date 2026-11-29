@@ -3,6 +3,7 @@ import type { World, Collider } from '../world/ground';
 import type { Look, Person } from '../actors/person';
 import type { Hud } from '../game/hud';
 import type { Dialog } from '../game/dialog';
+import type { Mood } from '../game/music';
 
 /** Algo con lo que el jugador puede interactuar si está cerca (hablar, recoger, etc.). */
 export interface Target {
@@ -57,6 +58,10 @@ export interface LevelCtx {
   fade(mid: () => void): void;
   /** Vuelve la cámara detrás del jugador (después de un teletransporte). */
   snapCamera(): void;
+  /** Cambia el clima de la música (calma, camino, tensión). */
+  mood(m: Mood): void;
+  /** Grito de guerra de un ejército, de lejos. */
+  grito(): void;
 }
 
 export interface Level {

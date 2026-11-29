@@ -10,8 +10,8 @@ export const ESCUDERO: Look = { tunic: '#8f3a2a', feathers: true, shield: true, 
 
 /** Une el final del camino con la llegada al campamento. */
 export const ENTRADA = {
-  texto: 'Llegó al campamento cuando el ejército salía a formar en orden de batalla y daba el grito de guerra. Israel y los filisteos se pusieron en orden, ejército frente a ejército.',
-  ref: '1 Samuel 17:20–21',
+  texto: 'David dejó su carga en manos del que guardaba el bagaje y corrió al ejército a ver cómo estaban sus hermanos.',
+  ref: '1 Samuel 17:22',
 };
 
 export type NpcId = 'guarda' | 'eliab' | 'abinadab' | 'sama' | 'saul' | 'sold1' | 'sold2' | 'fil1' | 'fil2' | 'fil3';
@@ -54,10 +54,7 @@ export const ZONAS = {
 };
 
 export const DIALOGOS = {
-  llegada: [
-    L(N, 'David llega al campamento cuando el ejército sale a formar y lanza el grito de guerra.', '1 S 17:20'),
-    L(N, 'Israel y los filisteos se ponen en orden de batalla, un ejército frente al otro.', '1 S 17:21'),
-  ],
+  llegada: [L(N, 'David llega al campamento de Israel con la carga. Primero hay que dejarla con el guarda del bagaje.', '1 S 17:22')],
   guarda: [
     L('David', 'Traigo víveres de parte de Isaí, mi padre. ¿Puedo dejarlos aquí?'),
     L('Guarda', 'Déjalos conmigo, yo cuido el bagaje.'),

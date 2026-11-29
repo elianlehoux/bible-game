@@ -303,6 +303,7 @@ class Pastor implements Level {
   private lionAttack(): void {
     this.stage = 'leon';
     this.updateQuest();
+    this.ctx.mood('tension');
     this.lamb = this.flock.find((s) => s.lamb && s.state === 'pen') ?? this.flock[0];
     this.ctx.dialog.say(D.acecho, () => {
       const L = this.lion;
@@ -541,6 +542,7 @@ class Pastor implements Level {
         this.setLion('down');
         this.stage = 'volver';
         this.ctx.slow(0.8);
+        this.ctx.mood('campo');
         this.ctx.dialog.say(D.vencido, () => this.updateQuest());
         return;
       }

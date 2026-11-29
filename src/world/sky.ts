@@ -18,6 +18,8 @@ export interface SkyOpts {
 
 /** Mañana temprano: sol bajo del este y cielo más frío. */
 export const MANANA: SkyOpts = { sun: new THREE.Vector3(0.55, 0.32, -0.6).normalize(), top: '#4f86c6', mid: '#bcd3e2', horizon: '#f5dcb6', fog: '#e6dccb', sunColor: '#fff1d6', light: 1.55 };
+/** Madrugada: el sol recién sale por el este, detrás de David cuando baja hacia Ela. */
+export const AMANECER: SkyOpts = { sun: new THREE.Vector3(0.22, 0.16, 0.96).normalize(), top: '#3e5f92', mid: '#c4b8c6', horizon: '#f4b88a', fog: '#dcc6b4', sunColor: '#ffd4a3', light: 1.35 };
 /** Atardecer: sol casi en el horizonte y luz anaranjada. */
 export const ATARDECER: SkyOpts = { sun: new THREE.Vector3(-0.7, 0.22, 0.35).normalize(), top: '#4a6fa5', mid: '#d6b7a0', horizon: '#f2a865', fog: '#e3b98d', sunColor: '#ffc98a', light: 1.5 };
 

@@ -420,6 +420,7 @@ class Valle implements Level {
 
   private win(at: THREE.Vector3): void {
     this.stage = 'cutscene';
+    this.ctx.mood('campo');
     this.ctx.slow(1.1);
     this.ctx.shake(0.5);
     this.cut = { t: 0, landed: false, spoke: false };

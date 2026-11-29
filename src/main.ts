@@ -78,6 +78,17 @@ function main(): void {
   }
   $('againBtn').addEventListener('click', () => game.restart());
 
+  // Música: arranca con el primer toque (antes el navegador no deja sonar).
+  const startMusic = () => game.music.start();
+  document.addEventListener('pointerdown', startMusic, { once: true });
+  document.addEventListener('keydown', startMusic, { once: true });
+  const mb = $('musicBtn') as HTMLButtonElement;
+  mb.setAttribute('aria-pressed', String(!game.music.muted));
+  mb.addEventListener('click', () => {
+    game.music.start();
+    mb.setAttribute('aria-pressed', String(!game.music.toggle()));
+  });
+
   const fs = $('fsBtn') as HTMLButtonElement;
   if (stage.requestFullscreen) {
     fs.hidden = false;

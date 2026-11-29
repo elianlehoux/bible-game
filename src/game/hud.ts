@@ -25,6 +25,9 @@ export class Hud {
   private chapEl = $('chapter');
   private toastT = 0;
   private toastQueue: { text: string; t: number }[] = [];
+  private relatoEl = $('relato');
+  private relatoQueue: { text: string; ref?: string }[] = [];
+  private relatoT = 0;
   private held = false;
   private areaT = 0;
   private cardDone: (() => void) | null = null;
@@ -125,11 +128,35 @@ export class Hud {
     this.showToast(text, t);
   }
 
+  /**
+   * Relato del narrador que se lee mientras se camina (no detiene el juego). Las líneas se
+   * muestran de a una, el tiempo justo para leerlas.
+   */
+  relato(lines: { text: string; ref?: string }[]): void {
+    this.relatoQueue.push(...lines);
+  }
+
+  /** Queda relato por mostrar. */
+  get relatoBusy(): boolean { return this.relatoT > 0 || this.relatoQueue.length > 0; }
+
+  private updateRelato(dt: number): void {
+    if (this.held) return;
+    if (this.relatoT > 0 && (this.relatoT -= dt) <= 0) this.relatoEl.hidden = true;
+    if (this.relatoT <= 0 && this.relatoQueue.length) {
+      const l = this.relatoQueue.shift()!;
+      $('relatoText').textContent = l.text;
+      $('relatoRef').textContent = l.ref ?? '';
+      this.relatoEl.hidden = false;
+      this.relatoT = 2.4 + l.text.split(/\s+/).length * 0.36;
+    }
+  }
+
   /** Mientras hay un diálogo abierto, los avisos esperan (no se leen dos cosas a la vez). */
   hold(on: boolean): void {
     if (on === this.held) return;
     this.held = on;
     this.toastEl.style.visibility = on ? 'hidden' : '';
+    this.relatoEl.style.visibility = on ? 'hidden' : '';
   }
 
   private showToast(text: string, t: number): void {
@@ -174,6 +201,7 @@ export class Hud {
   joystick(show: boolean): void { this.joyEl.hidden = !show; }
 
   update(dt: number): void {
+    this.updateRelato(dt);
     if (this.held) return;
     if (this.toastT <= 0 && this.toastEl.hidden && this.toastQueue.length) {
       const next = this.toastQueue.shift()!;
@@ -195,6 +223,9 @@ export class Hud {
     this.joystick(false);
     this.toastEl.hidden = true;
     this.toastQueue.length = 0;
+    this.relatoQueue.length = 0;
+    this.relatoT = 0;
+    this.relatoEl.hidden = true;
     this.timer(null);
   }
 }

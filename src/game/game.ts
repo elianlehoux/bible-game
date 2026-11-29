@@ -6,6 +6,7 @@ import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
 import { Dialog } from './dialog';
 import { Input } from './input';
+import { Music, type Mood } from './music';
 import { NIVELES } from '../levels';
 import type { Level, LevelCtx, LevelDef, PlayerApi, Target } from '../levels/types';
 
@@ -17,6 +18,8 @@ const CAM_PITCH0 = 0.42, CAM_PITCH_MIN = -0.3, CAM_PITCH_MAX = 1.05, CAM_DIST = 
 const MANUAL_HOLD = 1.2;
 const WALK_SPEED = 6.4;
 const SAVE_KEY = 'honda.nivel';
+/** Clima de la música al empezar cada nivel. */
+const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 4: 'tension' };
 
 /** Nivel más alto desbloqueado (se guarda en el navegador). */
 export function savedLevel(): number {
@@ -50,6 +53,7 @@ export class Game {
   private shakeT = 0;
   private T = 0;
 
+  readonly music = new Music();
   private hud = new Hud();
   private dialog = new Dialog();
   private input: Input;
@@ -112,6 +116,8 @@ export class Game {
       shake: (s) => { this.shakeT = s; },
       fade: (mid) => this.hud.fade(mid),
       snapCamera: () => this.snapCamera(),
+      mood: (m) => this.music.setMood(m),
+      grito: () => this.music.grito(),
     };
   }
 
@@ -133,6 +139,8 @@ export class Game {
     this.pl = { p: createPerson(this.scene, this.level.look, s.x, s.z, s.yaw), x: s.x, z: s.z, yaw: s.yaw, speed: 1, moving: 0, look: this.level.look };
     this.T = 0;
     this.slowT = this.shakeT = 0;
+    // En la pantalla de título suena tranquila; el clima de cada nivel se pone al empezarlo.
+    this.music.setMood('campo');
     this.snapCamera();
   }
 
@@ -167,6 +175,7 @@ export class Game {
 
   /** Empieza el nivel cargado. */
   private startLevel(): void {
+    this.music.setMood(LEVEL_MOOD[this.def.n] ?? 'campo');
     this.mode = 'play';
     this.input.active = true;
     this.hud.showQuest(true);
@@ -373,10 +382,12 @@ export class Game {
         self.mode = 'play';
         self.input.active = true;
         self.hud.showQuest(true);
+        self.music.setMood(LEVEL_MOOD[n] ?? 'campo');
         self.level.begin();
       },
       skipDialog: () => { for (let i = 0; i < 40 && self.dialog.open; i++) self.dialog.advance(), self.dialog.advance(); },
       level$: () => self.level,
+      get music() { return self.music.state; },
       /** Avanza el juego s segundos en pasos de 1/30 (sirve con la pestaña oculta). */
       step: (s: number) => { for (let i = 0; i < s * 30; i++) self.update((1 / 30) * self.timeScale, 1 / 30); },
     };
