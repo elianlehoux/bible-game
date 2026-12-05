@@ -9,7 +9,7 @@ import { lerpAngle, rand } from '../util/math';
 import { mat, mesh } from '../util/materials';
 import type { CamShot, Level, LevelCtx, LevelDef, Target } from './types';
 
-type Stage = 'isai' | 'tareas' | 'partir' | 'fin';
+type Stage = 'isai' | 'carga' | 'pastor' | 'partir' | 'fin';
 type ItemId = (typeof ITEMS)[number]['id'];
 
 export const nivel2: LevelDef = {
@@ -45,6 +45,10 @@ function createItem(scene: THREE.Scene, id: ItemId, x: number, z: number): THREE
   return g;
 }
 
+/**
+ * El encargo, en el orden del texto: Isaí llama a David desde la casa y le da la carga (1 S 17:17–19);
+ * David deja las ovejas con un guarda y sale hacia el valle de Ela (17:20).
+ */
 class Encargo implements Level {
   world: World;
   start = { x: REDIL.x - REDIL.r - 2.5, z: REDIL.z + 1.5, yaw: -2.2 };
@@ -54,10 +58,9 @@ class Encargo implements Level {
   private flock: Sheep[] = [];
   private isai: Npc;
   private pastor: Npc;
-  private pastorOk = false;
-  private loaded = false;
   private items: { id: ItemId; g: THREE.Group; got: boolean }[];
-  private T0 = 0;
+  /** Para no repetir el aviso de lo que falta. */
+  private warnT = 0;
   /** Toma final: David sale por el camino del oeste (-1 = todavía no). */
   private endT = -1;
   private shot: CamShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), rate: 0.9 };
@@ -71,12 +74,13 @@ class Encargo implements Level {
       s.roam = 1.2;
       this.flock.push(s);
     }
-    const ix = PATIO.x, iz = PATIO.z + 3;
-    this.isai = { p: createPerson(scene, ISAI, ix, iz, 0.6), x: ix, z: iz, yaw0: 0.6 };
+    // Isaí espera en la entrada del patio, con la carga preparada a su lado.
+    const ix = PATIO.x + 0.6, iz = PATIO.z + 3.2;
+    this.isai = { p: createPerson(scene, ISAI, ix, iz, 0.4), x: ix, z: iz, yaw0: 0.4 };
     const px = REDIL.x - REDIL.r - 1.2, pz = REDIL.z - 2.5;
     this.pastor = { p: createPerson(scene, PASTOR, px, pz, -1.2), x: px, z: pz, yaw0: -1.2 };
     this.pastor.p.g.visible = false;
-    this.items = ITEMS.map((it, i) => ({ id: it.id, got: false, g: createItem(scene, it.id, PATIO.x - 2.2 + i * 2.2, PATIO.z + 0.8 - (i % 2) * 1.2) }));
+    this.items = ITEMS.map((it, i) => ({ id: it.id, got: false, g: createItem(scene, it.id, PATIO.x - 1.8 + i * 1.6, PATIO.z + 1.4 - (i % 2) * 0.5) }));
   }
 
   begin(): void {
@@ -85,28 +89,33 @@ class Encargo implements Level {
     this.ctx.dialog.say(D.intro);
   }
 
-  private done(): number { return (this.pastorOk ? 1 : 0) + this.items.filter((i) => i.got).length; }
+  private got(): number { return this.items.filter((i) => i.got).length; }
 
   private updateQuest(): void {
-    if (this.stage === 'isai') this.ctx.quest(MISIONES.isai);
-    else if (this.stage === 'tareas') this.ctx.quest(MISIONES.tareas, [this.done(), 4]);
+    const s = this.stage;
+    if (s === 'isai') this.ctx.quest(MISIONES.isai);
+    else if (s === 'carga') this.ctx.quest(MISIONES.carga, [this.got(), 3]);
+    else if (s === 'pastor') this.ctx.quest(MISIONES.pastor);
     else this.ctx.quest(MISIONES.partir);
   }
 
   targets(): Target[] {
     const out: Target[] = [];
     if (this.stage !== 'isai') out.push({ id: 'isai', name: 'Isaí', verb: 'Hablar', x: this.isai.x, z: this.isai.z });
-    if (this.pastor.p.g.visible) out.push({ id: 'pastor', name: 'Pastor', verb: 'Hablar', x: this.pastor.x, z: this.pastor.z });
-    if (this.stage === 'tareas') for (const it of this.items) if (!it.got) out.push({ id: it.id, name: ITEMS.find((i) => i.id === it.id)!.nombre, verb: 'Recoger', x: it.g.position.x, z: it.g.position.z, y: 1.2, r: 1.9 });
+    if (this.pastor.p.g.visible) out.push({ id: 'pastor', name: 'Guarda', verb: 'Hablar', x: this.pastor.x, z: this.pastor.z });
+    if (this.stage === 'carga') for (const it of this.items) if (!it.got) out.push({ id: it.id, name: ITEMS.find((i) => i.id === it.id)!.nombre, verb: 'Tomar', x: it.g.position.x, z: it.g.position.z, y: 1.2, r: 1.9 });
     return out;
   }
 
-  /** Lo que falta juntar y al final la salida del pueblo (al principio Isaí viene solo). */
+  /** Isaí, después la carga, el guarda y al final la salida del pueblo. */
   guide(): Point | null {
-    if (this.stage === 'partir') return SALIDA;
-    if (this.stage !== 'tareas') return null;
+    const s = this.stage;
+    if (s === 'isai') return this.isai;
+    if (s === 'pastor') return this.pastor;
+    if (s === 'partir') return SALIDA;
+    if (s !== 'carga') return null;
     const pl = this.ctx.player;
-    let best: Point | null = this.pastorOk ? null : this.pastor, bd = best ? Math.hypot(best.x - pl.x, best.z - pl.z) : Infinity;
+    let best: Point | null = null, bd = Infinity;
     for (const it of this.items) {
       if (it.got) continue;
       const d = Math.hypot(it.g.position.x - pl.x, it.g.position.z - pl.z);
@@ -118,24 +127,23 @@ class Encargo implements Level {
   interact(id: string): void {
     if (id === 'isai') return this.ctx.dialog.say(D.isaiDespues);
     if (id === 'pastor') {
-      if (this.pastorOk) return this.ctx.dialog.say(D.pastorDespues);
-      return this.ctx.dialog.say(D.pastor, () => { this.pastorOk = true; this.checkTasks(); });
+      if (this.stage !== 'pastor') return this.ctx.dialog.say(D.pastorDespues);
+      return this.ctx.dialog.say(D.pastor, () => this.setStage('partir'));
     }
     const it = this.items.find((i) => i.id === id);
     if (!it || it.got) return;
     it.got = true;
     it.g.visible = false;
     this.ctx.hud.toast(ITEMS.find((i) => i.id === id)!.aviso, 2);
-    this.checkTasks();
-  }
-
-  private checkTasks(): void {
-    if (this.items.every((i) => i.got) && !this.loaded) {
-      this.loaded = true;
+    if (this.items.every((i) => i.got)) {
       this.ctx.player.setLook(DAVID_CARGA);
       this.ctx.player.speed = 0.9;
-    }
-    if (this.done() === 4) this.stage = 'partir';
+      this.setStage('pastor');
+    } else this.updateQuest();
+  }
+
+  private setStage(s: Stage): void {
+    this.stage = s;
     this.updateQuest();
   }
 
@@ -158,59 +166,52 @@ class Encargo implements Level {
   }
 
   update(dt: number): void {
-    this.T0 += dt;
+    const pl = this.ctx.player, T = this.ctx.T, open = this.ctx.dialog.open;
+    if (this.warnT > 0) this.warnT -= dt;
     if (this.endT >= 0) {
       // Camina solo hacia el oeste unos segundos y termina el nivel.
-      const pl = this.ctx.player;
       this.endT += dt;
       pl.yaw = lerpAngle(pl.yaw, -Math.PI / 2 - 0.25, 1 - Math.exp(-dt * 4));
       pl.x -= dt * 2.6 * Math.cos(0.25);
       pl.z -= dt * 2.6 * Math.sin(0.25);
-      animatePerson(pl.person, 0.45, dt, this.ctx.T);
+      animatePerson(pl.person, 0.45, dt, T);
       if (this.endT > 3.2) { this.endT = -2; this.ctx.complete(); }
     }
-    const pl = this.ctx.player, T = this.ctx.T;
     for (const s of this.flock) updateSheep(s, dt, T);
 
-    // Isaí camina desde la casa hasta David y le da el encargo.
-    const isai = this.isai, dx = pl.x - isai.x, dz = pl.z - isai.z, d = Math.hypot(dx, dz);
-    let walk = 0;
-    if (this.stage === 'isai' && !this.ctx.dialog.open) {
-      if (d > 2.4) {
-        const v = Math.min(d - 2.4, dt * 2.6);
-        isai.x += (dx / d) * v;
-        isai.z += (dz / d) * v;
-        walk = 0.5;
-      } else {
-        this.ctx.dialog.say(D.isai, () => {
-          this.stage = 'tareas';
-          this.pastor.p.g.visible = true;
-          this.updateQuest();
-        });
-      }
+    // Al llegar a la casa, Isaí le da el encargo (1 S 17:17–19).
+    if (this.stage === 'isai' && !open && Math.hypot(pl.x - this.isai.x, pl.z - this.isai.z) < 3.6) {
+      this.ctx.dialog.say(D.isai, () => {
+        this.pastor.p.g.visible = true;
+        this.setStage('carga');
+      });
     }
-    for (const n of [isai, this.pastor]) {
+    for (const n of [this.isai, this.pastor]) {
       const nd = Math.hypot(pl.x - n.x, pl.z - n.z);
-      const want = nd < 8 ? Math.atan2(pl.x - n.x, pl.z - n.z) : n.yaw0;
-      n.p.g.rotation.y = lerpAngle(n.p.g.rotation.y, n === isai && walk ? Math.atan2(dx, dz) : want, 1 - Math.exp(-dt * 5));
+      const want = nd < 9 ? Math.atan2(pl.x - n.x, pl.z - n.z) : n.yaw0;
+      n.p.g.rotation.y = lerpAngle(n.p.g.rotation.y, want, 1 - Math.exp(-dt * 5));
       n.p.g.position.set(n.x, H(n.x, n.z), n.z);
-      animatePerson(n.p, n === isai ? walk : 0, dt, T);
+      animatePerson(n.p, 0, dt, T);
     }
+    // Mientras espera, Isaí llama a David con el brazo en alto.
+    const arm = this.isai.p.armR, call = this.stage === 'isai';
+    arm.rotation.x = call ? -2.5 : arm.rotation.x;
+    arm.rotation.z = call ? Math.sin(T * 6) * 0.35 : arm.rotation.z * 0.85;
 
-    // La salida hacia el valle de Ela.
-    if (Math.hypot(pl.x - SALIDA.x, pl.z - SALIDA.z) < 3.5 && !this.ctx.dialog.open && this.stage !== 'fin') {
+    // La salida hacia el valle de Ela: la tarjeta del capítulo siguiente cuenta la partida (17:20).
+    if (Math.hypot(pl.x - SALIDA.x, pl.z - SALIDA.z) < 3.5 && !open && this.endT < 0) {
       if (this.stage === 'partir') {
         this.stage = 'fin';
-        this.ctx.dialog.say(D.partida, () => { this.endT = 0; });
-      } else if (this.stage === 'tareas' && this.T0 > 1) {
-        this.T0 = -2; // no repetir el aviso enseguida
-        const falta = [!this.pastorOk && AVISOS.pastor, this.items.some((i) => !i.got) && AVISOS.carga].filter(Boolean).join(' y ');
+        this.endT = 0;
+      } else if (this.stage !== 'fin' && this.warnT <= 0) {
+        this.warnT = 4;
+        const falta = this.stage === 'isai' ? AVISOS.isai : this.stage === 'carga' ? AVISOS.carga : AVISOS.pastor;
         this.ctx.hud.toast(AVISOS.falta(falta), 2.6);
       }
     }
   }
 
   debug() {
-    return { stage: this.stage, done: this.done(), isai: { x: this.isai.x, z: this.isai.z }, pastor: { x: this.pastor.x, z: this.pastor.z }, salida: SALIDA, items: this.items.map((i) => ({ id: i.id, x: i.g.position.x, z: i.g.position.z, got: i.got })) };
+    return { stage: this.stage, got: this.got(), isai: { x: this.isai.x, z: this.isai.z }, pastor: { x: this.pastor.x, z: this.pastor.z }, salida: SALIDA, items: this.items.map((i) => ({ id: i.id, x: i.g.position.x, z: i.g.position.z, got: i.got })) };
   }
 }
