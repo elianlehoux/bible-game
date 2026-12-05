@@ -5,7 +5,7 @@ import { DAVID_CARGA } from '../content/comun';
 import { DIALOGOS as D, ENTRADA, MISIONES, RELATO, ZONAS } from '../content/nivel3';
 import type { CamShot, Level, LevelCtx, LevelDef, Target } from './types';
 
-type Stage = 'camino' | 'grito' | 'corre' | 'fin';
+type Stage = 'camino' | 'mirador' | 'grito' | 'corre' | 'fin';
 
 export const nivel3: LevelDef = {
   n: 3,
@@ -17,8 +17,9 @@ export const nivel3: LevelDef = {
 };
 
 /**
- * El viaje: caminar de Belén a Ela mientras el narrador cuenta la historia. Al llegar a la loma se ve
- * el valle y se oye el grito de guerra; los dos ejércitos salen a formar y David baja al campamento.
+ * El viaje: caminar de Belén a Ela mientras el narrador cuenta la historia. En la loma David se
+ * detiene a mirar el valle mientras termina el relato; después se oye el grito de guerra, los dos
+ * ejércitos salen a formar y David baja al campamento.
  */
 class Viaje implements Level {
   world: Camino;
@@ -43,11 +44,11 @@ class Viaje implements Level {
 
   targets(): Target[] { return []; }
   interact(): void { /* nada con qué interactuar */ }
-  canMove(): boolean { return this.stage !== 'grito' && this.endT < 0; }
+  canMove(): boolean { return this.stage !== 'mirador' && this.stage !== 'grito' && this.endT < 0; }
 
   camera(): CamShot | null {
     const pl = this.ctx.player, y = H(pl.x, pl.z);
-    if (this.stage === 'grito' || this.endT >= 0) {
+    if (this.stage === 'mirador' || this.stage === 'grito' || this.endT >= 0) {
       // Desde atrás y arriba de David: el valle, los dos campamentos y los ejércitos formando.
       this.shot.pos.set(pl.x + 2.5, y + 6, pl.z + 9);
       this.shot.look.set(px(-268), H(px(-268), -268) + 2, -268);
@@ -62,10 +63,14 @@ class Viaje implements Level {
     // El relato avanza con el camino.
     while (this.tramo < RELATO.length && pl.z < RELATO[this.tramo].z) this.ctx.hud.relato(RELATO[this.tramo++].lineas);
 
-    if (this.stage === 'camino' && pl.z < LOMA && !this.ctx.hud.relatoBusy && !this.ctx.dialog.open) {
-      // En la loma: se ve el valle y se oye el grito de guerra (1 S 17:20).
-      this.stage = 'grito';
+    if (this.stage === 'camino' && pl.z < LOMA) {
+      // En la loma: David se detiene y se ve el valle mientras termina el relato.
+      this.stage = 'mirador';
       this.ctx.hud.area(ZONAS.loma.nombre, ZONAS.loma.sub);
+    }
+    if (this.stage === 'mirador' && !this.ctx.hud.relatoBusy && !this.ctx.dialog.open) {
+      // Se oye el grito de guerra (1 S 17:20).
+      this.stage = 'grito';
       this.ctx.shake(0.3);
       this.ctx.mood('tension');
       this.ctx.grito();

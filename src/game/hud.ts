@@ -148,7 +148,7 @@ export class Hud {
       $('relatoText').textContent = l.text;
       $('relatoRef').textContent = l.ref ?? '';
       this.relatoEl.hidden = false;
-      this.relatoT = 2.4 + l.text.split(/\s+/).length * 0.36;
+      this.relatoT = 2.2 + l.text.split(/\s+/).length * 0.33;
     }
   }
 
