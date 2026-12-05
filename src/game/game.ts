@@ -87,6 +87,18 @@ export class Game {
         if (this.levelDrag) { this.levelDrag = false; if (!this.dialog.open) this.level.drag?.end(cancelled); }
       },
     };
+    // El repaso del episodio: título y referencia de cada nivel con una línea de lo que pasó.
+    const recap = document.getElementById('endRecap')!;
+    NIVELES.forEach((def, i) => {
+      const li = document.createElement('li'), b = document.createElement('b'), span = document.createElement('span'), small = document.createElement('small');
+      b.textContent = def.titulo;
+      span.textContent = FINAL.recorrido[i]?.texto ?? '';
+      small.textContent = ` ${FINAL.recorrido[i]?.ref ?? def.ref}`;
+      span.append(small);
+      li.style.animationDelay = `${0.4 + i * 0.35}s`;
+      li.append(b, span);
+      recap.append(li);
+    });
     (document.getElementById('endQuote') as HTMLElement).textContent = FINAL.cita;
     (document.getElementById('endNote') as HTMLElement).textContent = FINAL.nota;
 
@@ -160,6 +172,8 @@ export class Game {
       this.mode = 'end';
       this.input.active = false;
       this.hud.hideAll();
+      this.dialog.close();
+      this.music.setMood('campo');
       const end = document.getElementById('end')!;
       end.hidden = false;
       (end.querySelector('button') as HTMLButtonElement).focus({ preventScroll: true });
@@ -186,6 +200,14 @@ export class Game {
   restart(): void {
     document.getElementById('end')!.hidden = true;
     this.showCard(1);
+  }
+
+  /** Vuelve a la pantalla de título (para elegir nivel). */
+  toTitle(): void {
+    document.getElementById('end')!.hidden = true;
+    document.getElementById('title')!.hidden = false;
+    this.mode = 'title';
+    this.music.setMood('campo');
   }
 
   // ---------- Ciclo ----------
@@ -348,7 +370,7 @@ export class Game {
   }
 
   private updateCamera(rdt: number): void {
-    if (this.mode === 'title') {
+    if (this.mode === 'title' || this.mode === 'end') {
       // Vuelta lenta alrededor de David.
       const a = this.T * 0.08 + 2.2, ty = H(this.pl.x, this.pl.z);
       this.camPos.set(this.pl.x + Math.sin(a) * 22, ty + 9, this.pl.z + Math.cos(a) * 22);

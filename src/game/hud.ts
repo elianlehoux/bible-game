@@ -240,6 +240,8 @@ export class Hud {
     this.relatoQueue.length = 0;
     this.relatoT = 0;
     this.relatoEl.hidden = true;
+    this.areaEl.classList.add('fade');
+    this.areaT = 0;
     this.timer(null);
   }
 }

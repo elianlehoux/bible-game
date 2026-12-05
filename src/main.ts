@@ -64,19 +64,32 @@ function main(): void {
   };
   const play = $('playBtn') as HTMLButtonElement;
   play.disabled = false;
-  play.textContent = reached > 1 ? `Seguir: nivel ${reached}` : 'Jugar';
-  play.addEventListener('click', () => begin(reached));
+  play.addEventListener('click', () => begin(savedLevel()));
   const list = $('levels');
-  for (const def of NIVELES) {
+  const buttons = NIVELES.map((def) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = `${def.n}. ${def.titulo}`;
-    b.disabled = def.n > reached;
-    b.title = def.n > reached ? 'Completa el nivel anterior para desbloquearlo' : def.ref;
     b.addEventListener('click', () => begin(def.n));
     list.append(b);
-  }
+    return b;
+  });
+  /** Los niveles se desbloquean a medida que se completan. */
+  const refreshLevels = () => {
+    const r = savedLevel();
+    play.textContent = r > 1 ? `Seguir: nivel ${r}` : 'Jugar';
+    NIVELES.forEach((def, i) => {
+      buttons[i].disabled = def.n > r;
+      buttons[i].title = def.n > r ? 'Completa el nivel anterior para desbloquearlo' : def.ref;
+    });
+  };
+  refreshLevels();
   $('againBtn').addEventListener('click', () => game.restart());
+  $('menuBtn').addEventListener('click', () => {
+    refreshLevels();
+    game.toTitle();
+    (buttons[0] as HTMLButtonElement).focus({ preventScroll: true });
+  });
 
   // Música: arranca con el primer toque (antes el navegador no deja sonar).
   const startMusic = () => game.music.start();

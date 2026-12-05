@@ -34,8 +34,14 @@ export const DAVID_ARMADURA: Look = { ...DAVID, staff: false, helmet: 'bronze', 
 export const ISAI: Look = { tunic: '#8a7458', hair: '#d8d2c4', beard: true, staff: true, skin: '#b8805e' };
 export const PASTOR: Look = { tunic: '#9a8a62', hair: '#4a3626', beard: true, staff: true };
 
-/** Título y texto de la pantalla final. */
+/** Texto de la pantalla final: un repaso del episodio, en orden, y la cita. */
 export const FINAL = {
+  recorrido: [
+    { texto: 'David cuidaba las ovejas de su padre y las libró del león.', ref: '1 S 17:34–35' },
+    { texto: 'Isaí lo mandó con provisiones para sus hermanos.', ref: '1 S 17:17–18' },
+    { texto: 'De madrugada fue al valle de Ela, donde el filisteo desafiaba a Israel.', ref: '1 S 17:20–23' },
+    { texto: 'Con una honda y una piedra venció al gigante.', ref: '1 S 17:49–50' },
+  ],
   cita: 'La batalla es del Señor, y él no salva con espada ni con lanza.',
   nota: '1 Samuel 17:47 (adaptado). Lee la historia completa en 1 Samuel 17.',
 };
