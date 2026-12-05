@@ -22,29 +22,16 @@ export const ZONAS = {
 
 export interface Tramo { z: number; lineas: { text: string; ref?: string }[] }
 
-/** Lo que cuenta el narrador a medida que David avanza (z decrece hacia el valle). */
+/**
+ * Lo que cuenta el narrador a medida que David avanza (z decrece hacia el valle). Está pensado para
+ * que entre en la caminata; lo último se oye en la loma, mirando el valle.
+ */
 export const RELATO: Tramo[] = [
-  { z: 0, lineas: [{ text: 'Belén queda atrás. El camino baja de los montes de Judá hacia el valle de Ela.' }] },
-  { z: -22, lineas: [{ text: 'Los filisteos habían juntado sus ejércitos para la guerra y acamparon entre Soco y Azeca.', ref: '1 S 17:1' }] },
-  {
-    z: -58, lineas: [
-      { text: 'Saúl y los hombres de Israel acamparon en el valle de Ela y se pusieron en orden de batalla.', ref: '1 S 17:2' },
-      { text: 'Los filisteos estaban sobre un monte y los israelitas sobre otro, con el valle en medio.', ref: '1 S 17:3' },
-    ],
-  },
-  {
-    z: -98, lineas: [
-      { text: 'Del campamento filisteo salía un paladín llamado Goliat, de Gat. Medía seis codos y un palmo.', ref: '1 S 17:4' },
-      { text: 'Llevaba casco y cota de malla de bronce, y la punta de su lanza pesaba seiscientos siclos de hierro.', ref: '1 S 17:5–7' },
-    ],
-  },
-  {
-    z: -136, lineas: [
-      { text: 'Se paraba y gritaba a los escuadrones de Israel: «Escojan a uno de ustedes que venga a pelear conmigo».', ref: '1 S 17:8' },
-      { text: 'Al oírlo, Saúl y todo Israel se turbaron y tuvieron mucho miedo.', ref: '1 S 17:11' },
-    ],
-  },
-  { z: -164, lineas: [{ text: 'Durante cuarenta días, por la mañana y por la tarde, el filisteo salía a desafiarlos.', ref: '1 S 17:16' }] },
+  { z: -6, lineas: [{ text: 'Los filisteos habían juntado sus ejércitos para la guerra y acamparon entre Soco y Azeca.', ref: '1 S 17:1' }] },
+  { z: -45, lineas: [{ text: 'Saúl e Israel acamparon en el valle de Ela: cada ejército sobre un monte, con el valle en medio.', ref: '1 S 17:2–3' }] },
+  { z: -92, lineas: [{ text: 'Del campamento filisteo salía un paladín, Goliat de Gat, de seis codos y un palmo, armado de bronce.', ref: '1 S 17:4–7' }] },
+  { z: -138, lineas: [{ text: 'Desafiaba a Israel a mandarle un hombre para pelear con él, y Saúl y todo Israel tenían mucho miedo.', ref: '1 S 17:8–11' }] },
+  { z: -186, lineas: [{ text: 'Durante cuarenta días, por la mañana y por la tarde, el filisteo salía a desafiarlos.', ref: '1 S 17:16' }] },
 ];
 
 export const DIALOGOS = {
