@@ -33,9 +33,9 @@ export const AVISOS = {
   sigue: 'La oveja te sigue. Llévala al redil',
   entrada: 'La entrada del redil está del lado oeste',
   todas: 'Todas las ovejas están en el redil',
-  golpea: 'Cuando se agazape y salte, pulsa Golpear',
+  golpea: 'Cuando se agazape y el círculo se ponga rojo, toca Golpear',
   espera: 'Espera a que se agazape para saltar',
   golpe: (n: number) => `¡Le diste! (${n} de 3)`,
-  derribo: 'El león te derribó. Golpea cuando el círculo se ponga rojo',
+  derribo: 'Te alcanzó. Toca Golpear cuando el círculo se ponga rojo',
   escapa: '¡Síguelo! Cuando estés cerca, golpéalo',
 };

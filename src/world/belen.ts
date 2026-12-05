@@ -15,6 +15,12 @@ export const REDIL = { x: 8, z: 6, r: 5.2, gap: Math.PI, gapHalf: 0.42 };
 export const GUARIDA: Point = { x: -32, z: 30 };
 /** Matorral más cerca del redil, donde el león acecha antes de atacar. */
 export const MATORRAL: Point = { x: -10, z: 19 };
+/**
+ * Por donde huye el león con el cordero, desde el redil hacia su cueva. Se deja despejado de rocas y
+ * matas para que la persecución y la pelea se vean bien.
+ */
+export const HUIDA: Point[] = [{ x: -7, z: 9 }, { x: -13, z: 14 }, { x: -20, z: 19 }];
+const HUIDA_PATH: [number, number][][] = [[[1, 8], ...HUIDA.map((p): [number, number] => [p.x, p.z])]];
 /** Casa de Isaí, a la entrada del pueblo, con su patio. */
 export const CASA_ISAI = { x: -10, z: -27, rot: 0.15 };
 export const PATIO: Point = { x: -10, z: -21.5 };
@@ -101,14 +107,15 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
 
   // Vegetación.
   const busy: Point[] = [REDIL, PATIO, CASA_ISAI, SALIDA, ...village.map(([x, z]) => ({ x, z }))];
-  const free = (x: number, z: number, pad: number) => distPath(x, z) > 2.5 && !busy.some((b) => Math.hypot(b.x - x, b.z - z) < 7 + pad) && Math.hypot(x - GUARIDA.x, z - GUARIDA.z) > 5;
+  const clear = (x: number, z: number) => distPaths(HUIDA_PATH, x, z) > 6.5;
+  const free = (x: number, z: number, pad: number) => distPath(x, z) > 2.5 && clear(x, z) && !busy.some((b) => Math.hypot(b.x - x, b.z - z) < 7 + pad) && Math.hypot(x - GUARIDA.x, z - GUARIDA.z) > 5;
   const olives = scatter(26, 600, () => [(rand() * 2 - 1) * 45, -20 - rand() * 30], (x, z) => free(x, z, 0) && heightBelen(x, z) > 3, 5);
   for (const t of olives) t.s = 0.7 + rand() * 0.35;
   trees(scene, olives, colliders, true);
   const wild: Spot[] = scatter(22, 600, () => [(rand() * 2 - 1) * 60, (rand() * 2 - 1) * 50], (x, z) => free(x, z, 2) && Math.hypot(x, z) > 18 && z > -18, 6);
   for (const t of wild) t.s = 0.8 + rand() * 0.5;
   trees(scene, wild, colliders);
-  const thicket = scatter(22, 300, () => [GUARIDA.x + (rand() * 2 - 1) * 9, GUARIDA.z + (rand() * 2 - 1) * 7], (x, z) => Math.hypot(x - GUARIDA.x + 3, z - GUARIDA.z - 3) > 3.2, 1.6);
+  const thicket = scatter(22, 300, () => [GUARIDA.x + (rand() * 2 - 1) * 9, GUARIDA.z + (rand() * 2 - 1) * 7], (x, z) => Math.hypot(x - GUARIDA.x + 3, z - GUARIDA.z - 3) > 3.2 && clear(x, z), 1.6);
   for (const b of thicket) b.s = 0.9 + rand() * 0.7;
   // Matorral cercano: una mata espesa del lado de afuera, para que el león salga de atrás.
   for (let i = 0; i < 9; i++) {

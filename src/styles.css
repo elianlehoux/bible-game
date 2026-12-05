@@ -60,11 +60,11 @@ h1, p { margin: 0; }
 .iconbtn[aria-pressed="false"] .mute-x { display: inline; }
 .iconbtn[aria-pressed="false"] { opacity: 0.7; }
 
-.area { position: absolute; top: 19%; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; white-space: nowrap;
+.area { position: absolute; top: calc(160px + var(--safe-t)); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; white-space: nowrap;
   font-family: var(--font-display); font-size: clamp(1.4rem, 4vw, 2.2rem); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55); transition: opacity 0.8s; }
 .area small { display: block; font-family: var(--font-body); font-size: 0.85rem; letter-spacing: 0.08em; opacity: 0.9; }
 .area.fade { opacity: 0; }
-.toast { position: absolute; top: 31%; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; pointer-events: none; text-align: center; max-width: 86%; }
+.toast { position: absolute; top: calc(112px + var(--safe-t)); left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; pointer-events: none; text-align: center; max-width: 86%; }
 .prompt { position: absolute; left: 0; top: 0; padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; pointer-events: none; white-space: nowrap; }
 .prompt b { color: var(--gold); }
 .guide { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; pointer-events: none;

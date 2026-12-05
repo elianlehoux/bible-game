@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { H, type Collider, type Point, type World } from '../world/ground';
-import { createBelen, REDIL, GUARIDA, MATORRAL, OVEJAS } from '../world/belen';
+import { createBelen, REDIL, GUARIDA, MATORRAL, OVEJAS, HUIDA } from '../world/belen';
 import { createSheep, updateSheep, type Sheep } from '../actors/sheep';
 import { createLion, animateLion, type Lion } from '../actors/lion';
 import { DAVID } from '../content/comun';
@@ -13,21 +13,26 @@ type Stage = 'juntar' | 'leon' | 'perseguir' | 'pelea' | 'volver' | 'fin';
 type Flock = Sheep & { state: 'graze' | 'follow' | 'pen' | 'carried' | 'loose'; lamb: boolean; order: number };
 /**
  * El león: primero una escena que se ve entera (sale del matorral, ruge, entra al redil y agarra
- * un cordero); después huye, y al alcanzarlo pelea.
+ * un cordero); después huye hacia su cueva, y al alcanzarlo se vuelve contra David: un duelo de
+ * frente, con la cámara detrás de David, en el que hay que golpearlo cuando salta.
  */
-type LionMode = 'hidden' | 'emerge' | 'roar' | 'rush' | 'grab' | 'exit' | 'wait' | 'flee' | 'circle' | 'crouch' | 'pounce' | 'hurt' | 'recover' | 'down';
+type LionMode = 'hidden' | 'emerge' | 'roar' | 'rush' | 'grab' | 'exit' | 'wait' | 'flee' | 'bay' | 'stalk' | 'crouch' | 'pounce' | 'hurt' | 'recover' | 'down';
 const SCENE_MODES: LionMode[] = ['emerge', 'roar', 'rush', 'grab', 'exit'];
 
 const FOLLOW_R = 3.4;
 const SWING_TIME = 0.35;
 /** Cuánto dura el agazapado antes del salto, y desde cuándo un golpe le da. */
-const CROUCH_TIME = 1.1, HIT_FROM = 0.4, HIT_R = 3.6;
+const CROUCH_TIME = 1.1, HIT_FROM = 0.35;
+/** En el salto, a esta distancia cae el golpe que David tenía preparado. */
+const MEET_R = 2.6;
 /** Pausa tranquila entre juntar la última oveja y que aparezca el león. */
 const CALM = 3.2;
 /** Donde el león sale de entre las matas. */
 const HIDE_OUT: Point = { x: MATORRAL.x + 2.6, z: MATORRAL.z - 2.4 };
-/** Vuelta que hace el león con el cordero, entre el redil y su guarida. */
-const ROUTE: Point[] = [{ x: -2, z: 15 }, { x: -13, z: 22 }, { x: -23, z: 26 }, { x: -30, z: 20 }, { x: -24, z: 10 }, { x: -12, z: 12 }];
+/** Camino del león con el cordero hacia su cueva; al final se planta (no tiene adónde ir). */
+const ROUTE: Point[] = HUIDA;
+/** Distancia a la que el león acecha a David en el duelo. */
+const DUEL_D = 6;
 
 export const nivel1: LevelDef = {
   n: 1,
@@ -94,13 +99,23 @@ class Pastor implements Level {
   private pounceTotal = 1;
   private knock = new THREE.Vector3();
   private hits = 0;
-  private circleFor = 2;
+  private stalkFor = 2;
+  /** Duelo: dirección de David al león y costado (para que el león se mueva un poco de lado). */
+  private duelDir = new THREE.Vector3();
+  private stalkSide = 1;
+  /** David trastabilla hacia atrás cuando el león lo alcanza. */
+  private stagger = 0;
+  private staggerDir = new THREE.Vector3();
   /** Cuenta regresiva tranquila antes del león (-1 = todavía no empezó). */
   private calm = -1;
   /** Toma final del redil (-1 = todavía no). */
   private endT = -1;
   private lamb: Flock | null = null;
   private swing = 0;
+  /** Golpe preparado (cayado en alto) esperando que el león llegue. */
+  private ready = false;
+  /** Tras golpear al aire, un momento sin poder golpear. */
+  private cool = 0;
   private told = { sigue: false, entrada: false, golpea: false, espera: false };
   private fx: Fx;
   private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -167,18 +182,23 @@ class Pastor implements Level {
   }
   interact(): void { /* en este nivel no hay con quién hablar */ }
 
+  /** Ya en plena huida (no recién salido del redil) y al alcance del cayado. */
+  private canHitFleeing(): boolean {
+    return (this.lionMode === 'bay' || (this.lionMode === 'flee' && this.lionT > 1.5)) && this.lionDist() < 3.2;
+  }
+
   /** El león está por saltar o saltando: un golpe ahora le da. */
   private inWindow(): boolean {
     return this.stage === 'pelea' && ((this.lionMode === 'crouch' && this.lionT > HIT_FROM) || this.lionMode === 'pounce');
   }
 
   action(): { label: string; run(): void } | null {
-    if (this.stage === 'pelea' && this.lionMode !== 'down') return { label: this.inWindow() ? '¡Ahora!' : 'Golpear', run: () => this.strike() };
-    if (this.stage === 'perseguir' && this.lionMode === 'flee' && this.lionDist() < 2.8) return { label: 'Golpear', run: () => this.strike() };
+    if (this.stage === 'pelea' && this.lionMode !== 'down') return { label: this.ready ? '¡Listo!' : this.inWindow() ? '¡Ahora!' : 'Golpear', run: () => this.strike() };
+    if (this.stage === 'perseguir' && this.canHitFleeing()) return { label: 'Golpear', run: () => this.strike() };
     return null;
   }
 
-  canMove(): boolean { return !SCENE_MODES.includes(this.lionMode) && this.lionMode !== 'wait' && this.endT < 0; }
+  canMove(): boolean { return !SCENE_MODES.includes(this.lionMode) && this.lionMode !== 'wait' && this.stage !== 'pelea' && this.endT < 0; }
 
   camera(): CamShot | null {
     const p = this.lion.g.position;
@@ -198,6 +218,24 @@ class Pastor implements Level {
       this.shot.rate = 2.2;
       return this.shot;
     }
+    const pl = this.ctx.player;
+    if (this.stage === 'perseguir') {
+      // Detrás de David, mirando al león: siempre se ve adónde va, y "adelante" es hacia él.
+      const dx = p.x - pl.x, dz = p.z - pl.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+      const cx = pl.x - ux * 6.5, cz = pl.z - uz * 6.5;
+      this.shot.pos.set(cx, H(cx, cz) + 3.6, cz);
+      this.shot.look.set(pl.x + ux * Math.min(d, 8) * 0.6, H(pl.x, pl.z) + 1, pl.z + uz * Math.min(d, 8) * 0.6);
+      this.shot.rate = 2.5;
+      return this.shot;
+    }
+    if (this.stage === 'pelea') {
+      // Detrás de David, alto y de costado: David abajo a un lado y el león de frente, sin taparlo.
+      const u = this.duelDir, cx = pl.x - u.x * 5 + u.z * 2.4, cz = pl.z - u.z * 5 - u.x * 2.4;
+      this.shot.pos.set(cx, H(cx, cz) + 4, cz);
+      this.shot.look.set(pl.x + u.x * 3.6, H(pl.x, pl.z) + 0.3, pl.z + u.z * 3.6);
+      this.shot.rate = 3;
+      return this.shot;
+    }
     if (this.endT >= 0) {
       // Final: el redil al atardecer, desde arriba.
       const cx = REDIL.x - 10, cz = REDIL.z + 10;
@@ -212,7 +250,7 @@ class Pastor implements Level {
   colliders(): Collider[] {
     const out: Collider[] = [];
     for (const s of this.flock) if (s.state !== 'carried') out.push({ x: s.g.position.x, z: s.g.position.z, r: s.lamb ? 0.35 : 0.55 });
-    const solid = this.lion.g.visible && (this.lionMode === 'circle' || this.lionMode === 'recover' || this.lionMode === 'crouch' || this.lionMode === 'flee');
+    const solid = this.lion.g.visible && (this.lionMode === 'flee' || this.lionMode === 'bay');
     if (solid) out.push({ x: this.lion.g.position.x, z: this.lion.g.position.z, r: 1.0 });
     return out;
   }
@@ -221,7 +259,14 @@ class Pastor implements Level {
 
   update(dt: number): void {
     if (this.swing > 0) this.swing -= dt;
-    this.animateSwing();
+    if (this.cool > 0) this.cool -= dt;
+    this.animateSwing(dt);
+    if (this.stagger > 0) {
+      // Trastabilla hacia atrás, sin saltos.
+      const pl = this.ctx.player, v = this.stagger * 6 * dt;
+      [pl.x, pl.z] = this.world.clamp(pl.x + this.staggerDir.x * v, pl.z + this.staggerDir.z * v);
+      this.stagger = Math.max(0, this.stagger - dt * 2.6);
+    }
     this.updateFlock(dt);
     this.updateLion(dt);
     this.updateRing();
@@ -235,8 +280,13 @@ class Pastor implements Level {
     if (this.endT >= 0 && (this.endT += dt) > 3.4) { this.endT = -2; this.ctx.complete(); }
   }
 
-  private animateSwing(): void {
+  private animateSwing(dt: number): void {
     const arm = this.ctx.player.person.armL;
+    if (this.ready) {
+      // Cayado en alto, esperando el salto.
+      arm.rotation.x += (-2.6 - arm.rotation.x) * (1 - Math.exp(-dt * 18));
+      return;
+    }
     if (this.swing > 0) {
       // Levanta el cayado y lo baja con fuerza.
       const k = 1 - this.swing / SWING_TIME;
@@ -412,7 +462,6 @@ class Pastor implements Level {
             // David se vuelve hacia el león y empieza la persecución.
             const p = L.g.position;
             pl.yaw = Math.atan2(p.x - pl.x, p.z - pl.z);
-            this.ctx.snapCamera();
             this.lionWp = 0;
             this.setLion('flee');
             this.stage = 'perseguir';
@@ -426,20 +475,29 @@ class Pastor implements Level {
         this.faceDavid(dt, 3);
         break;
       case 'flee': {
-        // Corre con el cordero; si David se queda atrás, afloja para que lo pueda alcanzar.
-        const d = this.lionDist(), wp = ROUTE[this.lionWp % ROUTE.length];
-        const v = d > 16 ? 3.4 : d > 8 ? 4.8 : 5.6;
-        if (this.moveLion(wp.x, wp.z, v, dt) < 1.5) this.lionWp++;
+        // Corre a su cueva con el cordero en la boca: primero un pique para tomar distancia; después,
+        // cargado, va más lento que David, y si David se queda atrás, afloja.
+        const d = this.lionDist(), wp = ROUTE[this.lionWp];
+        const v = this.lionT < 2.5 ? 9 : d > 14 ? 2.6 : d > 7 ? 3.6 : 4.4;
+        if (this.moveLion(wp.x, wp.z, v, dt) < 1) {
+          if (this.lionWp < ROUTE.length - 1) this.lionWp++;
+          else this.setLion('bay');
+        }
         speed = v / 6.5;
         break;
       }
-      case 'circle': {
-        // Da vueltas alrededor de David, mirándolo.
-        const p = L.g.position, a = Math.atan2(p.x - pl.x, p.z - pl.z) + dt * 0.5;
-        this.moveLion(pl.x + Math.sin(a) * 6.5, pl.z + Math.cos(a) * 6.5, 4.5, dt);
-        this.faceDavid(dt);
-        speed = 0.35;
-        if (this.lionT > this.circleFor) this.setLion('crouch');
+      case 'bay':
+        // Acorralado contra las rocas de la cueva: se da vuelta, mirando a David.
+        this.faceDavid(dt, 3);
+        break;
+      case 'stalk': {
+        // Acecha de frente, moviéndose un poco de lado, siempre a la misma distancia de David.
+        const u = this.duelDir, off = Math.sin(this.lionT * 1.3) * 1.6 * this.stalkSide;
+        const tx = pl.x + u.x * DUEL_D + u.z * off, tz = pl.z + u.z * DUEL_D - u.x * off;
+        const d = this.moveLion(tx, tz, 2.4, dt);
+        this.faceDavid(dt, 8);
+        speed = d > 0.1 ? 0.3 : 0;
+        if (this.lionT > this.stalkFor) this.setLion('crouch');
         break;
       }
       case 'crouch': {
@@ -449,7 +507,7 @@ class Pastor implements Level {
         if (this.lionT > CROUCH_TIME) {
           const p = L.g.position;
           this.pounceDir.set(pl.x - p.x, 0, pl.z - p.z).normalize();
-          this.pounceTotal = this.pounceLeft = Math.hypot(pl.x - p.x, pl.z - p.z) + 1.5;
+          this.pounceTotal = this.pounceLeft = Math.hypot(pl.x - p.x, pl.z - p.z) - 0.6;
           this.setLion('pounce');
         }
         break;
@@ -457,22 +515,22 @@ class Pastor implements Level {
       case 'pounce': {
         L.crouch = Math.max(0, L.crouch - dt * 6);
         L.leap = Math.min(1, L.leap + dt * 8);
-        const p = L.g.position, v = 11 * dt;
+        const p = L.g.position, v = Math.min(this.pounceLeft, 10 * dt);
         p.x += this.pounceDir.x * v;
         p.z += this.pounceDir.z * v;
         this.pounceLeft -= v;
         const k = Math.min(1, Math.max(0, 1 - this.pounceLeft / this.pounceTotal));
         p.y = H(p.x, p.z) + Math.sin(k * Math.PI) * 0.9;
-        if (this.lionDist() < 1.1) {
-          // Derriba a David hacia atrás.
-          const back = Math.atan2(pl.x - p.x, pl.z - p.z);
-          const [nx, nz] = this.world.clamp(pl.x + Math.sin(back) * 2.5, pl.z + Math.cos(back) * 2.5);
-          pl.teleport(nx, nz);
+        if (this.ready && this.lionDist() < MEET_R) { this.landHit(); break; }
+        if (this.pounceLeft <= 0) {
+          // Lo alcanza: David trastabilla hacia atrás y el león vuelve a tomar distancia.
+          this.staggerDir.copy(this.pounceDir);
+          this.stagger = 1;
           this.ctx.shake(0.4);
           this.fx.dust(pl.x, H(pl.x, pl.z) + 0.3, pl.z, 12, 1);
           this.ctx.hud.toast(AVISOS.derribo, 2.8, true);
           this.setLion('recover');
-        } else if (this.pounceLeft <= 0) this.setLion('recover');
+        }
         break;
       }
       case 'hurt': {
@@ -485,10 +543,11 @@ class Pastor implements Level {
         break;
       }
       case 'recover': {
-        const p = L.g.position, away = Math.atan2(p.x - pl.x, p.z - pl.z);
-        this.moveLion(pl.x + Math.sin(away) * 7, pl.z + Math.cos(away) * 7, 4, dt);
-        speed = 0.45;
-        if (this.lionT > 1.1) this.setLion('circle');
+        // Vuelve a su lugar frente a David, de espaldas un momento y después lo encara.
+        const u = this.duelDir, d = this.moveLion(pl.x + u.x * DUEL_D, pl.z + u.z * DUEL_D, 4.5, dt);
+        if (d < 0.6) this.faceDavid(dt, 6);
+        speed = d > 0.3 ? 0.5 : 0;
+        if (this.lionT > 1.1 && d < 0.6) this.setLion('stalk');
         break;
       }
       case 'down':
@@ -507,27 +566,29 @@ class Pastor implements Level {
     const s = 2.7 - k * 1.3;
     this.ring.scale.set(s, s, s);
     this.ring.position.set(p.x, H(p.x, p.z) + 0.06, p.z);
-    this.ring.material.color.set(this.inWindow() ? '#ff5a3a' : '#ffd27a');
+    this.ring.material.color.set(this.ready ? '#9be07a' : this.inWindow() ? '#ff5a3a' : '#ffd27a');
   }
 
   private setLion(m: LionMode): void {
     this.lionMode = m;
     this.lionT = 0;
-    if (m === 'circle') this.circleFor = 1.6 + rand() * 1.4;
+    if (m === 'stalk') { this.stalkFor = 1.4 + rand() * 1.2; this.stalkSide = rand() < 0.5 ? -1 : 1; }
   }
 
   /** Golpe con el cayado. */
   private strike(): void {
-    if (this.swing > 0) return;
-    this.swing = SWING_TIME;
-    const L = this.lion, p = L.g.position, pl = this.ctx.player, d = this.lionDist();
-    if (this.stage === 'perseguir' && this.lionMode === 'flee' && d < 2.8) {
+    if (this.swing > 0 || this.cool > 0) return;
+    if (!this.ready && !(this.stage === 'pelea' && this.inWindow())) this.swing = SWING_TIME;
+    const L = this.lion, p = L.g.position, pl = this.ctx.player;
+    if (this.stage === 'perseguir' && this.canHitFleeing()) {
       // Le saca el cordero de la boca (1 S 17:35).
       const lamb = this.lamb!;
       this.world.scene.attach(lamb.g);
       L.carry = false;
       L.hurt = 1;
-      lamb.g.position.set(p.x - Math.sin(L.g.rotation.y) * 1.5, 0, p.z - Math.cos(L.g.rotation.y) * 1.5);
+      // Cae a un costado, fuera de la línea del duelo.
+      const sx = Math.cos(L.g.rotation.y), sz = -Math.sin(L.g.rotation.y);
+      lamb.g.position.set(p.x + sx * 2.6, 0, p.z + sz * 2.6);
       lamb.g.position.y = H(lamb.g.position.x, lamb.g.position.z);
       lamb.g.rotation.set(0, 0, 0);
       lamb.state = 'loose';
@@ -539,35 +600,54 @@ class Pastor implements Level {
       this.stage = 'pelea';
       this.hits = 0;
       this.knock.set(p.x - pl.x, 0, p.z - pl.z).normalize();
+      // El duelo se juega en esta línea: David quieto y el león de frente.
+      this.duelDir.copy(this.knock);
+      pl.yaw = Math.atan2(this.duelDir.x, this.duelDir.z);
       this.setLion('hurt');
       this.updateQuest();
       this.ctx.dialog.say(D.suelta);
       return;
     }
-    if (this.stage !== 'pelea' || this.lionMode === 'down') return;
-    if (this.inWindow() && d < HIT_R) {
-      this.hits++;
-      this.ctx.shake(0.35);
-      this.fx.dust(p.x, p.y + 0.8, p.z, 14, 0.9);
-      L.hurt = 1;
-      L.crouch = 0;
-      p.y = H(p.x, p.z);
-      this.knock.set(p.x - pl.x, 0, p.z - pl.z).normalize();
-      this.updateQuest();
-      if (this.hits >= 3) {
-        this.setLion('down');
-        this.stage = 'volver';
-        this.ctx.slow(0.8);
-        this.ctx.mood('campo');
-        this.ctx.dialog.say(D.vencido, () => this.updateQuest());
-        return;
-      }
-      this.ctx.hud.toast(AVISOS.golpe(this.hits), 1.8, true);
-      this.setLion('hurt');
-    } else if (this.lionMode === 'circle' && !this.told.espera) {
+    if (this.stage !== 'pelea' || this.lionMode === 'down' || this.ready) return;
+    if (this.inWindow()) {
+      // A tiempo: levanta el cayado y el golpe cae cuando el león llega.
+      this.swing = 0;
+      this.ready = true;
+      return;
+    }
+    // Antes de tiempo: golpea al aire y tarda un momento en reponerse.
+    this.cool = 0.8;
+    if (!this.told.espera) {
       this.told.espera = true;
       this.ctx.hud.toast(AVISOS.espera, 2.6);
     }
+  }
+
+  /** El golpe preparado le da al león en pleno salto. */
+  private landHit(): void {
+    const L = this.lion, p = L.g.position, pl = this.ctx.player;
+    this.ready = false;
+    this.swing = SWING_TIME * 0.6;
+    this.hits++;
+    this.ctx.shake(0.35);
+    this.ctx.slow(0.35);
+    this.fx.dust(p.x, p.y + 0.8, p.z, 14, 0.9);
+    L.hurt = 1;
+    L.crouch = 0;
+    L.leap = 0;
+    p.y = H(p.x, p.z);
+    this.knock.set(p.x - pl.x, 0, p.z - pl.z).normalize();
+    this.updateQuest();
+    if (this.hits >= 3) {
+      this.setLion('down');
+      this.stage = 'volver';
+      this.ctx.slow(0.8);
+      this.ctx.mood('campo');
+      this.ctx.dialog.say(D.vencido, () => this.updateQuest());
+      return;
+    }
+    this.ctx.hud.toast(AVISOS.golpe(this.hits), 1.8, true);
+    this.setLion('hurt');
   }
 
   private finish(): void {
