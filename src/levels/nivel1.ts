@@ -149,6 +149,22 @@ class Pastor implements Level {
   }
 
   targets(): Target[] { return []; }
+
+  /** La oveja suelta más cercana; si ya te siguen todas, la entrada del redil. */
+  guide(): Point | null {
+    const pl = this.ctx.player;
+    if (this.stage === 'perseguir') return this.lion.g.position;
+    if (this.stage !== 'juntar' && this.stage !== 'volver') return null;
+    const want = this.stage === 'juntar' ? 'graze' : 'loose';
+    let best: Point | null = null, bd = Infinity;
+    for (const s of this.flock) {
+      if (s.state !== want) continue;
+      const d = Math.hypot(s.g.position.x - pl.x, s.g.position.z - pl.z);
+      if (d < bd) { bd = d; best = s.g.position; }
+    }
+    if (best) return best;
+    return this.flock.some((s) => s.state === 'follow') ? GATE : null;
+  }
   interact(): void { /* en este nivel no hay con quién hablar */ }
 
   /** El león está por saltar o saltando: un golpe ahora le da. */

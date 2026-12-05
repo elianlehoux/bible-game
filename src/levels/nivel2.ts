@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { H, type Collider, type World } from '../world/ground';
+import { H, type Collider, type Point, type World } from '../world/ground';
 import { createBelen, REDIL, PATIO, SALIDA } from '../world/belen';
 import { createSheep, updateSheep, type Sheep } from '../actors/sheep';
 import { createPerson, animatePerson, type Person } from '../actors/person';
@@ -99,6 +99,20 @@ class Encargo implements Level {
     if (this.pastor.p.g.visible) out.push({ id: 'pastor', name: 'Pastor', verb: 'Hablar', x: this.pastor.x, z: this.pastor.z });
     if (this.stage === 'tareas') for (const it of this.items) if (!it.got) out.push({ id: it.id, name: ITEMS.find((i) => i.id === it.id)!.nombre, verb: 'Recoger', x: it.g.position.x, z: it.g.position.z, y: 1.2, r: 1.9 });
     return out;
+  }
+
+  /** Lo que falta juntar y al final la salida del pueblo (al principio Isaí viene solo). */
+  guide(): Point | null {
+    if (this.stage === 'partir') return SALIDA;
+    if (this.stage !== 'tareas') return null;
+    const pl = this.ctx.player;
+    let best: Point | null = this.pastorOk ? null : this.pastor, bd = best ? Math.hypot(best.x - pl.x, best.z - pl.z) : Infinity;
+    for (const it of this.items) {
+      if (it.got) continue;
+      const d = Math.hypot(it.g.position.x - pl.x, it.g.position.z - pl.z);
+      if (d < bd) { bd = d; best = it.g.position; }
+    }
+    return best;
   }
 
   interact(id: string): void {

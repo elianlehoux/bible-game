@@ -324,6 +324,23 @@ class Valle implements Level {
     return out;
   }
 
+  /** Con quién hablar en cada momento, las piedras del arroyo y por último Goliat. */
+  guide(): Point | null {
+    const who: Partial<Record<Stage, NpcId>> = { bagaje: 'guarda', hermanos: 'eliab', preguntar: 'sold1', otro: 'sold2', saul: 'saul' };
+    const id = who[this.stage];
+    if (id) return this.npcs.find((n) => n.id === id) ?? null;
+    if (this.stage === 'gigante') return this.gpos;
+    if (this.stage !== 'piedras') return null;
+    const pl = this.ctx.player;
+    let best: Point | null = null, bd = Infinity;
+    for (const s of this.stones) {
+      if (!s.grp.visible) continue;
+      const d = Math.hypot(s.x - pl.x, s.z - pl.z);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+
   // ---------- Enfrentamiento ----------
 
   private headPos(out: THREE.Vector3): THREE.Vector3 {

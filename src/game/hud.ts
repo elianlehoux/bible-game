@@ -16,6 +16,7 @@ export class Hud {
   private areaEl = $('area');
   private toastEl = $('toast');
   private promptEl = $('prompt');
+  private guideEl = $('guide');
   private aimEl = $('aimHint');
   private joyEl = $('joy');
   private actEl = $<HTMLButtonElement>('act');
@@ -187,6 +188,19 @@ export class Hud {
   }
 
   hidePrompt(): void { this.promptEl.hidden = true; }
+
+  /**
+   * Flecha hacia el objetivo. Con ángulo, va en el borde de la pantalla y apunta hacia él; sin
+   * ángulo, flota sobre el objetivo y apunta hacia abajo.
+   */
+  guide(x: number, y: number, angle: number | null): void {
+    const el = this.guideEl;
+    el.hidden = false;
+    el.classList.toggle('over', angle === null);
+    el.style.transform = `translate(${x}px, ${y}px) rotate(${angle ?? Math.PI / 2}rad)`;
+  }
+
+  hideGuide(): void { this.guideEl.hidden = true; }
 
   aim(html: string | null): void {
     this.aimEl.hidden = html === null;

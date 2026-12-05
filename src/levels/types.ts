@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { World, Collider } from '../world/ground';
+import type { World, Collider, Point } from '../world/ground';
 import type { Look, Person } from '../actors/person';
 import type { Hud } from '../game/hud';
 import type { Dialog } from '../game/dialog';
@@ -76,6 +76,8 @@ export interface Level {
   /** Obstáculos que se mueven (animales, personajes). */
   colliders?(): Collider[];
   camera?(): CamShot | null;
+  /** Hacia dónde ir ahora (una flecha lo señala si queda fuera de la pantalla). */
+  guide?(): Point | null;
   /** Acción del botón cuando no hay nada cerca (golpear, lanzar...). */
   action?(): { label: string; run(): void } | null;
   /** Si es false, el joystick no mueve a David. */

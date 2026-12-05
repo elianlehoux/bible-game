@@ -289,18 +289,40 @@ export class Game {
   }
 
   private updateUi(): void {
-    if (this.mode !== 'play') { this.hud.action(null); this.hud.joystick(false); this.hud.hidePrompt(); return; }
+    if (this.mode !== 'play') { this.hud.action(null); this.hud.joystick(false); this.hud.hidePrompt(); this.hud.hideGuide(); return; }
     const open = this.dialog.open;
     const own = open ? null : this.level.action?.() ?? null;
     this.near = !open && !own ? this.findNear() : null;
     this.hud.action(open ? 'Seguir' : own ? own.label : this.near ? this.near.verb : null);
     this.hud.joystick(!open && (this.level.canMove?.() ?? true));
 
+    this.updateGuide(open);
     const n = this.near;
     if (!n) { this.hud.hidePrompt(); return; }
     const v = this.tmp.set(n.x, H(n.x, n.z) + (n.y ?? 2.85), n.z).project(this.camera);
     if (v.z > 1) { this.hud.hidePrompt(); return; }
     this.hud.prompt(((v.x + 1) / 2) * this.stage.clientWidth, ((1 - v.y) / 2) * this.stage.clientHeight, n.name, n.verb);
+  }
+
+  /** La flecha que señala el próximo objetivo: en el borde si está fuera de la pantalla. */
+  private updateGuide(open: boolean): void {
+    const g = open || this.near ? null : this.level.guide?.() ?? null;
+    if (!g || Math.hypot(g.x - this.pl.x, g.z - this.pl.z) < 4.5) { this.hud.hideGuide(); return; }
+    const v = this.tmp.set(g.x, H(g.x, g.z) + 1.6, g.z).project(this.camera);
+    const w = this.stage.clientWidth, h = this.stage.clientHeight;
+    const behind = v.z > 1;
+    // Detrás de la cámara la proyección sale invertida.
+    let dx = (behind ? -v.x : v.x) * w / 2, dy = -(behind ? -v.y : v.y) * h / 2;
+    const top = 120, bottom = 170, side = 30;
+    const sx = w / 2 + dx, sy = h / 2 + dy;
+    if (!behind && sx > side && sx < w - side && sy > top && sy < h - bottom) {
+      this.hud.guide(sx, sy - 34, null);
+      return;
+    }
+    if (behind && Math.abs(dy) < 1) dy = 1;
+    // Al borde: el punto del rectángulo seguro en la dirección del objetivo.
+    const cy = (top + h - bottom) / 2, k = Math.min((w / 2 - side) / Math.max(Math.abs(dx), 1e-3), (Math.max(cy - top, 1)) / Math.max(Math.abs(dy), 1e-3));
+    this.hud.guide(w / 2 + dx * k, cy + dy * k, Math.atan2(dy, dx));
   }
 
   private exploreShot(): void {
