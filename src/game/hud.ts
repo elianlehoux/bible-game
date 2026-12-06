@@ -177,6 +177,12 @@ export class Hud {
     this.areaT = 2.6;
   }
 
+  /** Esconde el título del lugar antes de tiempo (para que no tape una escena). */
+  hideArea(): void {
+    this.areaEl.classList.add('fade');
+    this.areaT = 0;
+  }
+
   /** Nombre flotante sobre un personaje, en coordenadas de pantalla. */
   prompt(x: number, y: number, name: string, verb: string): void {
     this.promptEl.hidden = false;
@@ -240,8 +246,7 @@ export class Hud {
     this.relatoQueue.length = 0;
     this.relatoT = 0;
     this.relatoEl.hidden = true;
-    this.areaEl.classList.add('fade');
-    this.areaT = 0;
+    this.hideArea();
     this.timer(null);
   }
 }
