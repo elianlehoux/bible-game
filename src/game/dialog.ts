@@ -16,6 +16,9 @@ export class Dialog {
   private ref = document.getElementById('dlgRef')!;
   private live = document.getElementById('live')!;
 
+  /** Número de la línea que se está mostrando (para sincronizar una escena con el diálogo). */
+  get index(): number { return this.i; }
+
   say(lines: Line[], onEnd?: () => void): void {
     this.lines = lines;
     this.i = 0;

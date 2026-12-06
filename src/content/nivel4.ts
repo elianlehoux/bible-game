@@ -8,6 +8,9 @@ export const GOLIAT: Look = { tunic: '#6b3a2a', skin: '#b8805e', hair: '#2a1e18'
 /** El escudero que va delante de Goliat (1 S 17:7, 41). */
 export const ESCUDERO: Look = { tunic: '#8f3a2a', feathers: true, shield: true, skin: '#c99670' };
 
+/** Abner, jefe del ejército de Saúl, lleva a David ante el rey (1 S 17:55–57). */
+export const ABNER: Look = { tunic: '#4f5f7d', helmet: '#8a7a5a', beard: true, hair: '#3a2e24', spear: true, cape: '#7a2f2a', scale: 1.05 };
+
 /** Une el final del camino con la llegada al campamento. */
 export const ENTRADA = {
   texto: 'David dejó su carga en manos del que guardaba el bagaje y corrió al ejército a ver cómo estaban sus hermanos.',
@@ -37,6 +40,7 @@ export const ELENCO: CastMember[] = [
 export const MISIONES = {
   bagaje: 'Deja la carga con el guarda del bagaje',
   hermanos: 'Corre a la línea de batalla y saluda a tus hermanos',
+  desafio: 'Escucha lo que grita el filisteo',
   preguntar: 'Pregunta a los soldados qué pasa con el gigante',
   otro: 'Pregúntale a otro soldado',
   saul: 'Saúl te manda llamar: ve a la tienda morada',
@@ -44,7 +48,8 @@ export const MISIONES = {
   quitar: 'No puedes andar así: quítate la armadura',
   piedras: 'Junta cinco piedras lisas en el arroyo, junto al gran terebinto',
   gigante: 'Cruza el arroyo y acércate al filisteo',
-  fin: 'Episodio completado',
+  honda: 'Apunta la honda a la frente del filisteo',
+  fin: 'Abner te lleva ante el rey Saúl',
 };
 
 export const ZONAS = {
@@ -127,7 +132,7 @@ export const AVISOS = {
   buscarPiedras: 'Baja al arroyo, junto al gran terebinto, y busca piedras lisas entre los cantos',
   piedra: (n: number) => `Piedra lisa ${n} de 5`,
   acerca: 'El filisteo viene hacia David, con su escudero delante',
-  corre: 'David corre hacia el filisteo',
+  corre: 'David mete la mano en la bolsa y saca una piedra',
   apuntar: '<b>Arrastra</b> para apuntar a la frente y <b>suelta</b> para lanzar',
   coraza: 'Rebotó en la coraza de bronce. ¡Apunta a la frente!',
   alto: 'Muy alto. Apunta un poco más abajo',

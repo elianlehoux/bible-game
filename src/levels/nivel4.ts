@@ -5,7 +5,7 @@ import { START, START_YAW, GOLIAT_POS, ESCUDERO_OFFSET, ENGAGE_R, AIM_DIST, STON
 import { createValle } from '../world/valle';
 import { createPerson, animatePerson, type Person } from '../actors/person';
 import { DAVID, DAVID_CARGA, DAVID_ARMADURA } from '../content/comun';
-import { ELENCO, GOLIAT, ESCUDERO, DIALOGOS as D, MISIONES, ZONAS, AVISOS, type NpcId, ENTRADA } from '../content/nivel4';
+import { ELENCO, GOLIAT, ESCUDERO, ABNER, DIALOGOS as D, MISIONES, ZONAS, AVISOS, type NpcId, ENTRADA } from '../content/nivel4';
 import { clamp, lerpAngle, smooth } from '../util/math';
 import { softDot } from '../util/materials';
 import { Fx } from '../game/fx';
@@ -42,6 +42,8 @@ class Valle implements Level {
   private gpos: Point = { ...GOLIAT_RANKS };
   private gyaw = -Math.PI / 2;
   private escudero: { p: Person; x: number; z: number; flee: boolean };
+  /** Aparece al final, cuando lleva a David ante Saúl (1 S 17:57). */
+  private abner: Person;
   private stones: StoneObj[];
   private nStones = 0;
   private ammo = 5;
@@ -65,6 +67,8 @@ class Valle implements Level {
     const ex = GOLIAT_RANKS.x + ESCUDERO_OFFSET.x, ez = GOLIAT_RANKS.z + ESCUDERO_OFFSET.z;
     this.escudero = { p: createPerson(scene, ESCUDERO, ex, ez, -1.7), x: ex, z: ez, flee: false };
     this.stones = this.createStones();
+    this.abner = createPerson(scene, ABNER, 0, 0, 0);
+    this.abner.g.visible = false;
   }
 
   begin(): void {
@@ -131,9 +135,9 @@ class Valle implements Level {
 
   private updateQuest(): void {
     const s = this.stage;
-    const text = s === 'bagaje' ? MISIONES.bagaje : s === 'hermanos' || s === 'desafio' ? MISIONES.hermanos : s === 'preguntar' ? MISIONES.preguntar
+    const text = s === 'bagaje' ? MISIONES.bagaje : s === 'hermanos' ? MISIONES.hermanos : s === 'desafio' ? MISIONES.desafio : s === 'preguntar' ? MISIONES.preguntar
       : s === 'otro' ? MISIONES.otro : s === 'saul' ? MISIONES.saul : s === 'armadura' ? MISIONES.armadura : s === 'quitar' ? MISIONES.quitar
-        : s === 'piedras' ? MISIONES.piedras : s === 'cutscene' || s === 'fin' ? MISIONES.fin : MISIONES.gigante;
+        : s === 'piedras' ? MISIONES.piedras : s === 'aim' || s === 'cutscene' ? MISIONES.honda : s === 'fin' ? MISIONES.fin : MISIONES.gigante;
     const bar: [number, number] | null = s === 'piedras' ? [this.nStones, 5] : s === 'aim' ? [this.ammo, 5] : null;
     this.ctx.quest(text, bar);
   }
@@ -190,6 +194,7 @@ class Valle implements Level {
     if (this.stage === 'approach' || this.stage === 'aim' || this.stage === 'cutscene') {
       pl.yaw = lerpAngle(pl.yaw, Math.atan2(this.sling.forward.x, this.sling.forward.z), 1 - Math.exp(-dt * 10));
     }
+    if (this.abner.g.visible) animatePerson(this.abner, 0, dt, this.ctx.T);
     this.fx.update(dt);
     void rdt;
   }
@@ -205,8 +210,9 @@ class Valle implements Level {
     }
     this.escudero.x = g.x + ESCUDERO_OFFSET.x;
     this.escudero.z = g.z + ESCUDERO_OFFSET.z;
-    // Los de Israel retroceden con miedo.
-    if (this.desafioT > 2.5 && !this.retreated) {
+    // Los de Israel retroceden con miedo cuando el narrador lo cuenta (1 S 17:24).
+    const told = !this.ctx.dialog.open || this.ctx.dialog.index >= 1;
+    if (told && !this.retreated) {
       this.retreated = true;
       for (const n of this.npcs) if (n.side === 'israel' && n.id !== 'saul' && n.id !== 'guarda') n.tx = n.x - 3.5;
     }
@@ -216,6 +222,8 @@ class Valle implements Level {
     const sx = this.ctx.player.x - mx(this.ctx.player.z), z: Zone = sx < -(BED_HALF + 4) ? 'israel' : sx <= BED_HALF + 4 ? 'arroyo' : 'filisteo';
     if (z === this.zone) return;
     this.zone = z;
+    // Desde que el gigante avanza, el título del lugar no tapa la escena.
+    if (this.after('gigante')) return;
     const info: { nombre: string; sub?: string } = ZONAS[z];
     this.ctx.hud.area(info.nombre, info.sub);
   }
@@ -260,7 +268,8 @@ class Valle implements Level {
     s.grp.visible = false;
     this.nStones++;
     this.updateQuest();
-    this.ctx.hud.toast(AVISOS.piedra(this.nStones));
+    // Reemplaza al aviso anterior: si se juntan seguidas, no se acumulan para después.
+    this.ctx.hud.toast(AVISOS.piedra(this.nStones), 1.4, true);
     if (this.nStones === 5) setTimeout(() => this.say(D.piedrasCompletas, () => this.setStage('gigante')), 500);
   }
 
@@ -357,6 +366,7 @@ class Valle implements Level {
   /** El filisteo avanza con su escudero delante (1 S 17:41) y después habla. */
   private confront(): void {
     this.stage = 'approach';
+    this.ctx.hud.hideArea();
     this.ctx.hud.toast(AVISOS.acerca, 2.2);
   }
 
@@ -389,7 +399,7 @@ class Valle implements Level {
     this.sling.reset();
     pl.person.sling = true;
     this.ctx.hud.aim(AVISOS.apuntar);
-    this.ctx.hud.toast(AVISOS.corre, 2);
+    this.ctx.hud.toast(AVISOS.corre, 2, true);
     this.updateQuest();
   }
 
@@ -427,7 +437,7 @@ class Valle implements Level {
     if (r.kind === 'hit') return this.win(r.at);
     this.fx.dust(r.at.x, r.at.y, r.at.z, 10, 0.6);
     const msg: Record<MissReason, string> = { armor: AVISOS.coraza, high: AVISOS.alto, low: AVISOS.bajo, right: AVISOS.derecha, left: AVISOS.izquierda, long: AVISOS.largo };
-    this.ctx.hud.toast(msg[r.reason] + (this.ammo > 0 ? AVISOS.quedan(this.ammo) : ''), 2.4);
+    this.ctx.hud.toast(msg[r.reason] + (this.ammo > 0 ? AVISOS.quedan(this.ammo) : ''), 2.4, true);
     setTimeout(() => {
       if (this.stage !== 'aim') return;
       this.ctx.hud.aim(AVISOS.apuntar);
@@ -475,10 +485,15 @@ class Valle implements Level {
   /** Abner lleva a David ante Saúl (1 S 17:55–58). */
   private presentToSaul(): void {
     const saul = this.npcs.find((n) => n.id === 'saul')!;
-    this.stage = 'fin';
+    this.setStage('fin');
     this.ctx.fade(() => {
       for (const n of this.npcs) n.p.armsUp = false;
       this.ctx.player.teleport(saul.x + 2.4, saul.z + 1.2, Math.atan2(saul.x - (saul.x + 2.4), saul.z - (saul.z + 1.2)));
+      // Abner, a un lado de David, mirando al rey.
+      const ax = saul.x + 2.6, az = saul.z - 0.6;
+      this.abner.g.position.set(ax, H(ax, az), az);
+      this.abner.g.rotation.y = Math.atan2(saul.x - ax, saul.z - az);
+      this.abner.g.visible = true;
       this.ctx.snapCamera();
       this.say(D.abner, () => this.ctx.complete());
     });
@@ -487,11 +502,20 @@ class Valle implements Level {
   camera(): CamShot | null {
     const pl = this.ctx.player, s = this.shot;
     if (this.stage === 'desafio') {
-      // Desde detrás de la línea de Israel, mirando al gigante que sale al llano.
-      const dx = pl.x - this.gpos.x, dz = pl.z - this.gpos.z, d = Math.hypot(dx, dz) || 1;
-      s.pos.set(pl.x + (dx / d) * 6 + (dz / d) * 2, H(pl.x, pl.z) + 4.5, pl.z + (dz / d) * 6 - (dx / d) * 2);
-      this.headPos(s.look);
-      s.look.y -= 1;
+      const g = this.gpos, dx = pl.x - g.x, dz = pl.z - g.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+      if (!this.retreated) {
+        // El gigante grita: toma baja desde el llano, para que se vea enorme (1 S 17:4, 8).
+        const cx = g.x + ux * 11 - uz * 3, cz = g.z + uz * 11 + ux * 3;
+        s.pos.set(cx, H(cx, cz) + 1.6, cz);
+        this.headPos(s.look);
+        s.look.y -= 0.8;
+        s.rate = 2.5;
+        return s;
+      }
+      // Los de Israel retroceden: toma desde el valle, de frente a la línea de batalla (1 S 17:24).
+      const cx = pl.x - ux * 5 + uz * 4, cz = pl.z - uz * 5 - ux * 4;
+      s.pos.set(cx, H(pl.x, pl.z) + 6.5, cz);
+      s.look.set(pl.x + ux * 2.5, H(pl.x, pl.z) + 0.8, pl.z + uz * 2.5);
       s.rate = 2;
       return s;
     }
