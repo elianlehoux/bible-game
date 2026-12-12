@@ -159,7 +159,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
     - nivel 3 en el mirador;
     - nivel 1 en la pelea.
   - Registrar el tamaño del bundle: hoy 663 kB, 176 kB con gzip.
-- [ ] **B3. Personajes.**
+- [x] **B3. Personajes.**
   - `src/actors/person.ts` crea unas 31 piezas `new THREE.*` por persona.
   - Compartir las geometrías entre personas (caché por forma y tamaño) y los materiales con `mat()`.
   - Evaluar unir las piezas rígidas del torso en una sola geometría por persona (`mergeGeometries`) y dejar sueltas solo las articulaciones animadas.
@@ -176,7 +176,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
     - niveles 1 y 4;
     - `game.ts`.
   - Pasar a vectores reutilizables. `Array.filter/map` en `targets()` y `colliders()` también crea objetos en cada cuadro: usar listas reutilizadas.
-- [ ] **B6. Liberar memoria al cambiar de nivel.**
+- [x] **B6. Liberar memoria al cambiar de nivel.**
   - Comprobar con `renderer.info.memory` que al pasar 1→2→3→4→1 la cantidad de geometrías y texturas no crece.
   - Si crece, recorrer la escena vieja con `dispose()` de geometrías, materiales que no sean de `mat()` y texturas, y vaciar las cachés por nivel.
 - [ ] **B7. Bundle y carga.**
@@ -477,4 +477,11 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Cada persona tiene 13–20 mallas y todas hacen sombra, incluso los ojos: para B3.
   - Los fps no se pueden medir con el panel oculto.
   - Sigue: B3.
+- 2026-12-12 00:40 — B3 y B6 — Hechas. Las cifras de antes y después están en `docs/rendimiento.md`.
+  - B3: las partes de cada persona van fusionadas. Al apuntar, los draw calls bajan de 491 a 233; con el gigante a la vista, de 261 a 142.
+  - B6: se liberan las texturas y el mapa de sombras al cambiar de nivel. Las texturas ya no crecen (quedan en 3–4).
+  - Comprobado:
+    - las capturas de David y de Goliat se ven igual que antes;
+    - `autoplayAll` completa los 4 niveles sin avisos.
+  - Sigue: B4 (sombras: que solo hagan sombra las cosas grandes y cercanas).
 

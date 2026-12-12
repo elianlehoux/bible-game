@@ -90,11 +90,22 @@ export function createWaterMesh(scene: THREE.Scene, g: THREE.BufferGeometry, y: 
   };
 }
 
-/** Libera la memoria de GPU de una escena que ya no se usa. */
+/**
+ * Libera la memoria de GPU de una escena que ya no se usa: geometrías, texturas de sus materiales y el mapa de
+ * sombras de las luces. Los materiales no se liberan: los de `mat()` se comparten entre niveles y liberarlos
+ * obligaría a recompilar sus shaders.
+ */
 export function disposeScene(scene: THREE.Scene): void {
   scene.traverse((o) => {
     const m = o as THREE.Mesh;
     if (m.geometry) m.geometry.dispose();
+    if (m.material) {
+      for (const mm of Array.isArray(m.material) ? m.material : [m.material]) {
+        for (const v of Object.values(mm)) if (v && (v as THREE.Texture).isTexture) (v as THREE.Texture).dispose();
+      }
+    }
+    const l = o as THREE.DirectionalLight;
+    if (l.isLight && l.shadow) l.shadow.dispose();
   });
   scene.clear();
 }

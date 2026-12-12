@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mat, mesh, BRONZE } from '../util/materials';
 import { rand } from '../util/math';
 import { H } from '../world/ground';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Apariencia de un personaje armado con formas simples.
@@ -71,6 +72,56 @@ const EYE = mat('#1a1410');
 const WOOD = mat('#6a4a30');
 const GOLD = mat('#e2b445', { metalness: 0.6, roughness: 0.3 });
 
+/** Material común de las piezas mate: el color va en cada vértice, así una parte entera es un solo draw call. */
+const PAINT = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.84, metalness: 0, flatShading: true });
+const PAINT_2S = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.84, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+
+/**
+ * Junta las piezas de una parte rígida del cuerpo (una pierna, un brazo, el torso, la cabeza) en pocas mallas.
+ * Las mate se pintan con color por vértice y van todas en una; las de metal (bronce, oro) brillan distinto y van
+ * aparte, una por material. Menos draw calls en la pasada normal y en la de sombras.
+ */
+class Parts {
+  private list: { geo: THREE.BufferGeometry; m: THREE.MeshStandardMaterial; mx: THREE.Matrix4 }[] = [];
+
+  add(geo: THREE.BufferGeometry, m: THREE.MeshStandardMaterial, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): this {
+    _q.setFromEuler(_e.set(rx, ry, rz));
+    this.list.push({ geo, m, mx: new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz)) });
+    return this;
+  }
+
+  /** Arma las mallas en (x, y, z) dentro de `parent`. Devuelve la principal; las demás quedan colgadas de ella. */
+  build(parent: THREE.Object3D, x = 0, y = 0, z = 0): THREE.Mesh {
+    const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const inv = _m.makeTranslation(-x, -y, -z);
+    for (const it of this.list) {
+      const paint = it.m.metalness === 0 && !it.m.transparent;
+      const target: THREE.Material = paint ? (it.m.side === THREE.DoubleSide ? PAINT_2S : PAINT) : it.m;
+      const g = it.geo.index ? it.geo.toNonIndexed() : it.geo.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      g.applyMatrix4(it.mx).applyMatrix4(inv);
+      if (paint) {
+        const n = g.attributes.position.count, c = new Float32Array(n * 3), col = it.m.color;
+        for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      }
+      let arr = buckets.get(target);
+      if (!arr) buckets.set(target, (arr = []));
+      arr.push(g);
+    }
+    let main: THREE.Mesh | null = null;
+    for (const [m, geos] of buckets) {
+      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos)!;
+      if (geos.length > 1) for (const g of geos) g.dispose();
+      const me = mesh(merged, m);
+      if (!main) { main = me; me.position.set(x, y, z); parent.add(me); } else main.add(me);
+    }
+    return main!;
+  }
+}
+
 export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, yaw: number): Person {
   const g = new THREE.Group(), rig = new THREE.Group();
   g.add(rig);
@@ -81,77 +132,73 @@ export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, 
   const mkLeg = (lx: number) => {
     const l = new THREE.Group();
     l.position.set(lx, 0.74, 0);
-    l.add(mesh(GEO.leg, legM), mesh(GEO.foot, mat('#4a3020'), 0, -0.71, 0.05));
+    new Parts().add(GEO.leg, legM).add(GEO.foot, mat('#4a3020'), 0, -0.71, 0.05).build(l);
     rig.add(l);
     return l;
   };
   const legL = mkLeg(-0.15), legR = mkLeg(0.15);
-  const body = mesh(GEO.body, tunic, 0, 1.2, 0);
-  rig.add(body, mesh(GEO.belt, mat(o.belt ?? '#5a3b22'), 0, 1.15, 0));
-  const sh = mesh(GEO.shoulder, tunic, 0, 1.66, 0);
-  sh.scale.y = 0.6;
-  rig.add(sh);
-  if (o.armor) rig.add(mesh(new THREE.CylinderGeometry(0.34, 0.5, 0.78, 8), BRONZE, 0, 1.36, 0));
 
-  const mkArm = (ax: number) => {
+  // Torso: el cuerpo respira (escala en y), así que todo lo que va pegado a él se arma alrededor de su centro.
+  const torso = new Parts()
+    .add(GEO.body, tunic, 0, 1.2, 0)
+    .add(GEO.belt, mat(o.belt ?? '#5a3b22'), 0, 1.15, 0)
+    .add(GEO.shoulder, tunic, 0, 1.66, 0, 0, 0, 0, 1, 0.6, 1);
+  if (o.armor) torso.add(new THREE.CylinderGeometry(0.34, 0.5, 0.78, 8), BRONZE, 0, 1.36, 0);
+  if (o.cape) torso.add(new THREE.BoxGeometry(0.72, 1.15, 0.06), mat(o.cape), 0, 1.2, -0.33);
+  if (o.bag) torso.add(new THREE.BoxGeometry(0.24, 0.28, 0.12), mat('#6e4a2c'), 0.36, 1.0, 0.1);
+  if (o.sack) {
+    torso.add(new THREE.IcosahedronGeometry(0.36, 1), mat('#b59a6a'), 0, 1.45, -0.42, 0, 0, 0, 1.1, 1.25, 0.8);
+    torso.add(new THREE.CylinderGeometry(0.2, 0.18, 0.5, 7), mat('#a37a44'), 0.18, 1.95, -0.38);
+  }
+  const body = torso.build(rig, 0, 1.2, 0);
+
+  const mkArm = (ax: number, extra?: (p: Parts) => void) => {
     const a = new THREE.Group();
     a.position.set(ax, 1.62, 0);
-    a.add(mesh(GEO.arm, tunic), mesh(GEO.hand, skin, 0, -0.64, 0));
+    const p = new Parts().add(GEO.arm, tunic).add(GEO.hand, skin, 0, -0.64, 0);
+    extra?.(p);
+    p.build(a);
     rig.add(a);
     return a;
   };
-  const armL = mkArm(-0.37), armR = mkArm(0.37);
+  const armL = mkArm(-0.37, (p) => {
+    if (o.staff) p.add(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 5), mat('#7a5a38'), 0, -0.35, 0.05);
+    if (o.shield) p.add(new THREE.BoxGeometry(1.0, 1.55, 0.1), mat('#7a5a36'), -0.05, -0.45, 0.32);
+  });
+  const armR = mkArm(0.37, (p) => {
+    if (!o.spear) return;
+    // La lanza va en la mano derecha: misma parte rígida que el brazo.
+    const big = o.spear === 'big';
+    p.add(big ? GEO.bigShaft : GEO.shaft, WOOD, 0, -0.62 + 0.5, 0.06);
+    p.add(GEO.tip, mat('#7c7f86', { metalness: 0.6, roughness: 0.4 }), 0, -0.62 + (big ? 2.2 : 1.9), 0.06);
+  });
 
   const head = new THREE.Group();
   head.position.set(0, 2.02, 0);
   rig.add(head);
-  head.add(mesh(GEO.head, skin));
-  const hr = mesh(GEO.hair, hair, 0, 0.03, -0.02);
-  hr.rotation.x = -0.3;
-  head.add(hr, mesh(GEO.eye, EYE, -0.1, 0.02, 0.265), mesh(GEO.eye, EYE, 0.1, 0.02, 0.265));
-  if (o.beard) {
-    const b = mesh(GEO.beard, hair, 0, -0.17, 0.15);
-    b.scale.set(1, 0.95, 0.75);
-    head.add(b);
-  }
-  if (o.helmet) {
-    const h = mesh(GEO.helmet, o.helmet === 'bronze' ? BRONZE : mat(o.helmet, { metalness: 0.3, roughness: 0.5 }), 0, 0.06, 0);
-    h.scale.y = 0.92;
-    head.add(h);
-  }
-  if (o.crest) head.add(mesh(new THREE.BoxGeometry(0.06, 0.22, 0.52), mat(o.crest), 0, 0.38, -0.02));
+  const hp = new Parts()
+    .add(GEO.head, skin)
+    .add(GEO.hair, hair, 0, 0.03, -0.02, -0.3)
+    .add(GEO.eye, EYE, -0.1, 0.02, 0.265)
+    .add(GEO.eye, EYE, 0.1, 0.02, 0.265);
+  if (o.beard) hp.add(GEO.beard, hair, 0, -0.17, 0.15, 0, 0, 0, 1, 0.95, 0.75);
+  if (o.helmet) hp.add(GEO.helmet, o.helmet === 'bronze' ? BRONZE : mat(o.helmet, { metalness: 0.3, roughness: 0.5 }), 0, 0.06, 0, 0, 0, 0, 1, 0.92, 1);
+  if (o.crest) hp.add(new THREE.BoxGeometry(0.06, 0.22, 0.52), mat(o.crest), 0, 0.38, -0.02);
   if (o.crown) {
-    head.add(mesh(GEO.ring, mat('#e2b445', { metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide }), 0, 0.25, 0));
+    hp.add(GEO.ring, mat('#e2b445', { metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide }), 0, 0.25, 0);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      head.add(mesh(GEO.spike, GOLD, Math.sin(a) * 0.3, 0.36, Math.cos(a) * 0.3));
+      hp.add(GEO.spike, GOLD, Math.sin(a) * 0.3, 0.36, Math.cos(a) * 0.3);
     }
   }
   if (o.feathers) {
-    head.add(mesh(GEO.ring, mat('#9c2f22', { side: THREE.DoubleSide }), 0, 0.14, 0));
+    hp.add(GEO.ring, mat('#9c2f22', { side: THREE.DoubleSide }), 0, 0.14, 0);
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * Math.PI * 2;
-      const f = mesh(GEO.feather, mat('#efe3c4'), Math.sin(a) * 0.26, 0.36, Math.cos(a) * 0.26);
-      f.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
-      head.add(f);
+      hp.add(GEO.feather, mat('#efe3c4'), Math.sin(a) * 0.26, 0.36, Math.cos(a) * 0.26, Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
     }
   }
-  if (o.cape) rig.add(mesh(new THREE.BoxGeometry(0.72, 1.15, 0.06), mat(o.cape), 0, 1.2, -0.33));
-  if (o.spear) {
-    const big = o.spear === 'big';
-    const s = new THREE.Group();
-    s.position.set(0, -0.62, 0.06);
-    s.add(mesh(big ? GEO.bigShaft : GEO.shaft, WOOD, 0, 0.5, 0), mesh(GEO.tip, mat('#7c7f86', { metalness: 0.6, roughness: 0.4 }), 0, big ? 2.2 : 1.9, 0));
-    armR.add(s);
-  }
-  if (o.staff) armL.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 5), mat('#7a5a38'), 0, -0.35, 0.05));
-  if (o.bag) rig.add(mesh(new THREE.BoxGeometry(0.24, 0.28, 0.12), mat('#6e4a2c'), 0.36, 1.0, 0.1));
-  if (o.sack) {
-    const s = mesh(new THREE.IcosahedronGeometry(0.36, 1), mat('#b59a6a'), 0, 1.45, -0.42);
-    s.scale.set(1.1, 1.25, 0.8);
-    rig.add(s, mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.5, 7), mat('#a37a44'), 0.18, 1.95, -0.38));
-  }
-  if (o.shield) armL.add(mesh(new THREE.BoxGeometry(1.0, 1.55, 0.1), mat('#7a5a36'), -0.05, -0.45, 0.32));
+  hp.build(head);
 
   g.position.set(x, H(x, z), z);
   g.rotation.y = yaw;
@@ -183,6 +230,8 @@ export function animatePerson(p: Person, speed: number, dt: number, t: number): 
   p.body.scale.y = 1 + Math.sin(t * 2 + p.seed) * 0.015;
 }
 
+/** Saca al personaje de la escena y libera sus mallas (cada personaje tiene las suyas, ya armadas). */
 export function removePerson(scene: THREE.Scene, p: Person): void {
   scene.remove(p.g);
+  p.g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
 }
