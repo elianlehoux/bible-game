@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { H, setGround, disposeScene, type Collider } from '../world/ground';
 import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, setFocus, type Person, type Look } from '../actors/person';
-import { canopyCull, forgetCanopies } from '../world/kit';
+import { canopyCull, forgetCanopies, setWind } from '../world/kit';
 import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
@@ -244,6 +244,7 @@ export class Game {
     if (this.manualHold > 0) this.manualHold -= rdt;
     this.T += dt;
     setFocus(this.pl.p, this.pl.x, this.pl.z, this.dialog.open);
+    setWind(this.T);
     if (this.mode === 'play') {
       this.updatePlayer(dt, rdt);
       this.level.update(dt, rdt);

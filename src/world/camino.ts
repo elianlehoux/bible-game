@@ -3,7 +3,7 @@ import { bake } from '../util/merge';
 import { vnoise, smooth, clamp, rand } from '../util/math';
 import { createTerrainMesh, createWaterMesh, setGround, softEdge, patches, type Collider, type World } from './ground';
 import { createSky, AMANECER } from './sky';
-import { trees, rocks, bushes, grass, scatter, tents, house, Flags, type Spot, type TentDef } from './kit';
+import { trees, rocks, bushes, broom, grass, scatter, tents, house, Flags, type Spot, type TentDef } from './kit';
 import { mat, mesh } from '../util/materials';
 
 // El camino de Belén al valle de Ela, de madrugada (1 S 17:20). Baja de los montes de Judá; al pasar
@@ -148,6 +148,9 @@ export function createCamino(lowEnd: boolean): Camino {
   for (const r of rk) r.s = Math.abs(r.x - px(r.z)) > 10 ? 0.5 + rand() * 1.4 : 0.25 + rand() * 0.4;
   rocks(scene, rk, colliders);
   const bs: Spot[] = scatter(60, 900, gen, free, 3);
+  const rt: Spot[] = scatter(lowEnd ? 24 : 40, 900, gen, (x, z) => free(x, z) || (Math.abs(x - px(z)) > 2.6 && rand() < 0.25), 2.5);
+  for (const b of rt) b.s = 0.6 + rand() * 0.5;
+  broom(scene, rt);
   for (const b of bs) b.s = 0.5 + rand() * 0.6;
   bushes(scene, bs);
   grass(scene, lowEnd ? 900 : 1500, { cx: 0, cz: -112, rx: 45, rz: 125 }, (x, z) => {

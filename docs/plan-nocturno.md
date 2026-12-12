@@ -225,7 +225,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Ojos.
   - Polvo al correr.
   - Huellas en el suelo durante la persecución, que se desvanecen en 3 s, con pocas instancias.
-- [ ] **C7. Vegetación.**
+- [x] **C7. Vegetación.**
   - Separar las siluetas de olivo (tronco retorcido, copa gris verdosa) y terebinto (copa ancha).
   - Arbustos de retama.
   - Movimiento con el viento en pasto y copas mediante el vertex shader de `InstancedMesh` (`onBeforeCompile`), con amplitud chica.
@@ -578,4 +578,13 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Arreglo menor: `Fx.dust` ya no crea arreglos por partícula.
   - Nivel 1 completo en el recorrido automático: 71 s, sin trabas.
   - Sigue: C7.
+- 2026-12-12 09:55 — C7 — Hecha.
+  - Olivo y terebinto con siluetas distintas:
+    - olivo: tronco corto, grueso y retorcido, copa baja y aplastada;
+    - terebinto: tronco más alto, copa ancha y abierta.
+  - Retamas (`broom`): matas de varas en abanico, una `InstancedMesh` por mapa (+1 draw call). Hay 26–40 por mapa, menos en gama baja.
+  - Viento: el pasto, las copas y las retamas se mecen en el vertex shader. Usan materiales propios (`swaying`), así no se toca el `mat()` compartido; cada instancia tiene su fase según la posición, y el reloj va en `setWind`.
+  - Las sombras no se mecen: la diferencia no se nota.
+  - Sin errores de shader en la consola. `autoplayAll`: los 4 niveles completos.
+  - Sigue: C8.
 

@@ -3,7 +3,7 @@ import { bake } from '../util/merge';
 import { vnoise, smooth, rand, distPaths } from '../util/math';
 import { createTerrainMesh, setGround, clampEllipse, softEdge, patches, type Collider, type Point, type World } from './ground';
 import { createSky, ATARDECER, MANANA } from './sky';
-import { trees, rocks, bushes, grass, scatter, house, stoneWall, arc, type Spot } from './kit';
+import { trees, rocks, bushes, broom, grass, scatter, house, stoneWall, arc, type Spot } from './kit';
 import { mat, mesh } from '../util/materials';
 
 // Los campos de Belén, donde David cuida las ovejas de su padre (1 S 16:11; 17:15).
@@ -120,6 +120,9 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   const wild: Spot[] = scatter(22, 600, () => [(rand() * 2 - 1) * 60, (rand() * 2 - 1) * 50], (x, z) => free(x, z, 2) && Math.hypot(x, z) > 18 && z > -18, 6);
   for (const t of wild) t.s = 0.8 + rand() * 0.5;
   trees(scene, wild, colliders);
+  const rt: Spot[] = scatter(lowEnd ? 16 : 26, 600, () => [(rand() * 2 - 1) * 60, (rand() * 2 - 1) * 50], (x, z) => free(x, z, 1) && Math.hypot(x, z) > 14, 3);
+  for (const b of rt) b.s = 0.55 + rand() * 0.45;
+  broom(scene, rt);
   const thicket = scatter(22, 300, () => [GUARIDA.x + (rand() * 2 - 1) * 9, GUARIDA.z + (rand() * 2 - 1) * 7], (x, z) => Math.hypot(x - GUARIDA.x + 3, z - GUARIDA.z - 3) > 3.2 && clear(x, z), 1.6);
   for (const b of thicket) b.s = 0.9 + rand() * 0.7;
   // Matorral cercano: una mata espesa del lado de afuera, para que el león salga de atrás.
