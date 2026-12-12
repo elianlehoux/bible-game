@@ -3,6 +3,7 @@ import { bake } from '../util/merge';
 import { vnoise, smooth, rand, distPaths } from '../util/math';
 import { createTerrainMesh, setGround, clampEllipse, softEdge, patches, type Collider, type Point, type World } from './ground';
 import { createSky, ATARDECER, MANANA } from './sky';
+import { createAmbient } from './ambient';
 import { trees, rocks, bushes, broom, grass, scatter, house, stoneWall, arc, type Spot } from './kit';
 import { mat, mesh } from '../util/materials';
 
@@ -138,9 +139,10 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   rocks(scene, rockList, colliders);
   grass(scene, lowEnd ? 900 : 1500, { cx: 0, cz: 0, rx: 50, rz: 44 }, (x, z, y) => distPath(x, z) > 1.3 && y < 11 && Math.hypot(x - REDIL.x, z - REDIL.z) > REDIL.r + 0.6);
 
+  const amb = createAmbient(scene, lowEnd, { birds: { x: 0, z: 0 }, butterflies: { x: REDIL.x - 6, z: REDIL.z - 4, r: 10 } });
   return {
     scene, height: heightBelen, colliders, sun,
     clamp: (x, z) => clampEllipse(x, z, BOUNDS.rx, BOUNDS.rz),
-    update() { /* sin animaciones propias */ },
+    update(t) { amb.update(t); },
   };
 }

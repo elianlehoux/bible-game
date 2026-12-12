@@ -3,6 +3,7 @@ import { mx, distPath, BED_HALF, heightValle, inWater, createTerrain, createWate
 import { TENTS, FIRE, START, GOLIAT_POS, TEREBINTO, BAGAJE, BOUNDS } from './layout';
 import { setGround, clampEllipse, type Collider, type World } from '../ground';
 import { createSky } from '../sky';
+import { createAmbient } from '../ambient';
 import { Flags, tents, fire, trees, rocks, grass, scatter, baggage, broom, type Spot } from '../kit';
 import { mat } from '../../util/materials';
 import { rand } from '../../util/math';
@@ -69,10 +70,11 @@ export function createValle(lowEnd: boolean): World {
 
   grass(scene, lowEnd ? 900 : 1500, { cx: 0, cz: 0, rx: 52, rz: 42 }, (x, z, y) => Math.abs(x - mx(z)) >= BED_HALF + 0.6 && distPath(x, z) >= 1.4 && y <= 9);
 
+  const amb = createAmbient(scene, lowEnd, { fires: [FIRE], birds: { x: 0, z: 0 } });
   return {
     scene, height: heightValle, colliders, sun,
     clamp: (x, z) => clampEllipse(x, z, BOUNDS.rx, BOUNDS.rz),
     speedAt: (x, z) => (inWater(x, z) ? 0.55 : 1),
-    update(t) { flags.update(t); fireAnim(t); water.update(t); },
+    update(t) { flags.update(t); fireAnim(t); water.update(t); amb.update(t); },
   };
 }

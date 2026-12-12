@@ -3,6 +3,7 @@ import { bake } from '../util/merge';
 import { vnoise, smooth, clamp, rand } from '../util/math';
 import { createTerrainMesh, createWaterMesh, setGround, softEdge, patches, type Collider, type World } from './ground';
 import { createSky, AMANECER } from './sky';
+import { createAmbient } from './ambient';
 import { trees, rocks, bushes, broom, grass, scatter, tents, house, Flags, type Spot, type TentDef } from './kit';
 import { mat, mesh } from '../util/materials';
 
@@ -158,6 +159,7 @@ export function createCamino(lowEnd: boolean): Camino {
     return ax > 1.6 && ax < 30;
   });
 
+  const amb = createAmbient(scene, lowEnd, { birds: { x: px(-142), z: -142 } });
   return {
     scene, height: heightCamino, colliders, sun, formar,
     clamp(x, z) {
@@ -168,6 +170,7 @@ export function createCamino(lowEnd: boolean): Camino {
     update(t) {
       water.update(t);
       flags.update(t);
+      amb.update(t);
     },
   };
 }

@@ -229,7 +229,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Separar las siluetas de olivo (tronco retorcido, copa gris verdosa) y terebinto (copa ancha).
   - Arbustos de retama.
   - Movimiento con el viento en pasto y copas mediante el vertex shader de `InstancedMesh` (`onBeforeCompile`), con amplitud chica.
-- [ ] **C8. Ambiente.**
+- [x] **C8. Ambiente.**
   - Humo de las fogatas (sprites reciclados).
   - Pájaros lejanos en vuelo circular (2–3 instancias).
   - Polvo al caminar.
@@ -587,4 +587,14 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Las sombras no se mecen: la diferencia no se nota.
   - Sin errores de shader en la consola. `autoplayAll`: los 4 niveles completos.
   - Sigue: C8.
+- 2026-12-12 10:20 — C8 — Hecha (`src/world/ambient.ts`).
+  - Humo de la fogata del campamento de Israel: 18 partículas recicladas que suben y se las lleva el viento.
+  - Tres pájaros lejanos en círculo que aletean de a ratos (1 draw call) en los 3 mapas.
+  - Ocho mariposas cerca del redil, en Belén.
+  - Polvo bajo los pies de David al caminar rápido (`setWalker`).
+  - No hay escenas de noche, así que no hacen falta antorchas.
+  - En gama baja solo quedan los pájaros. En total suma 2–4 draw calls por mapa y ningún objeto nuevo por cuadro.
+  - Para probarlo hay que poner la calidad en «Alta» (con el panel oculto, la automática baja a ahorro).
+  - Con calidad alta, `autoplayAll` completa los 4 niveles y la consola no muestra errores.
+  - Sigue: C9.
 
