@@ -94,3 +94,21 @@ con sombras y 64 sin ellas.
 - En el servidor de desarrollo dentro de una worktree, las fuentes daban 403 porque están fuera de la carpeta del
   proyecto. `server.fs.allow` las habilita, y ahora las capturas usan la letra real.
 
+## Cierre del bloque B (2026-12-12)
+
+| Vista | Draw calls antes | Draw calls después | Texturas antes → después |
+|---|---|---|---|
+| Nivel 1, pelea | 202 | 105 (−48 %) | 7 → 4 |
+| Nivel 2, el pastor | 252 | 68 (−73 %) | 9 → 3 |
+| Nivel 3, mirador | 156 | 88 (−44 %) | 11 → 3 |
+| Nivel 4, el gigante a la vista | 261 | 58 (−78 %) | 14 → 4 |
+| Nivel 4, apuntando con la honda | 491 | 134 (−73 %) | 17 → 4 |
+
+Los triángulos no cambian (51–65k): el costo estaba en la cantidad de draw calls, no en la geometría.
+
+Recorrido automático leyendo cada línea: los 4 niveles completos, con los mismos tiempos que la línea base
+(104, 63, 61 y 185 s).
+
+Pendiente para un teléfono real: medir los fps con `?perf`. En el panel del navegador no se pueden medir porque está
+oculto.
+

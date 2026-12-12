@@ -5,6 +5,7 @@ import '@fontsource/marcellus/400.css';
 import './styles.css';
 import * as THREE from 'three';
 import { PerfMeter } from './util/perf';
+import { loadCalidad, saveCalidad, nextCalidad, looksLowEnd, NOMBRE } from './game/quality';
 import { Game, savedLevel, episodeDone } from './game/game';
 import { NIVELES } from './levels';
 
@@ -30,8 +31,11 @@ function main(): void {
   const renderer = createRenderer();
   if (!renderer) return fail('Este navegador no tiene WebGL activado, y el juego lo necesita.');
 
-  const lowEnd = Math.min(screen.width, screen.height) < 500 || (navigator.hardwareConcurrency ?? 8) <= 4;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowEnd ? 1.6 : 1.75));
+  // Calidad: "alta" y "ahorro" son fijas; "automática" arranca según el teléfono y baja sola si va lento.
+  const calidad = loadCalidad();
+  const lowEnd = calidad === 'ahorro' || (calidad === 'auto' && looksLowEnd());
+  const maxRatio = calidad === 'ahorro' ? 1 : calidad === 'alta' ? 2 : lowEnd ? 1.6 : 1.75;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -86,6 +90,14 @@ function main(): void {
     });
   };
   refreshLevels();
+
+  // Botón de calidad: rota entre automática, alta y ahorro. Se aplica recargando (todavía en el título).
+  const qb = $('qualityBtn') as HTMLButtonElement;
+  qb.textContent = `Calidad: ${NOMBRE[calidad]}`;
+  qb.addEventListener('click', () => {
+    saveCalidad(nextCalidad(calidad));
+    location.reload();
+  });
   $('againBtn').addEventListener('click', () => game.restart());
   $('menuBtn').addEventListener('click', () => {
     refreshLevels();
@@ -121,8 +133,10 @@ function main(): void {
   const dbg = (window as unknown as { __game?: Record<string, unknown> }).__game;
   if (meter && dbg) dbg.perf = meter.last;
 
-  // Calidad adaptativa: si en los primeros segundos de juego va lento, baja la resolución.
-  let perfT = 0, perfFrames = 0, perfDone = false;
+  // Calidad automática, en dos escalones. Si en los primeros 4 s de juego va a menos de 40 fps, baja la resolución.
+  // Si en los 4 s siguientes sigue lento, los niveles que se carguen después salen con menos pasto y sombras más
+  // chicas (lo mismo que un teléfono de gama baja).
+  let perfT = 0, perfFrames = 0, perfDone = calidad !== 'auto', perfStep = 0;
   let last = performance.now(), lastMeter = last;
   let firstShown = false;
   const loop = (now: number) => {
@@ -141,11 +155,12 @@ function main(): void {
       perfT += rdt;
       perfFrames++;
       if (perfT > 4) {
-        perfDone = true;
-        if (perfFrames / perfT < 40 && renderer.getPixelRatio() > 1) {
-          renderer.setPixelRatio(1);
-          resize();
-        }
+        const slow = perfFrames / perfT < 40;
+        perfT = 0; perfFrames = 0;
+        if (!slow) perfDone = true;
+        else if (perfStep === 0 && renderer.getPixelRatio() > 1) { perfStep = 1; renderer.setPixelRatio(1); resize(); }
+        else { perfDone = true; game.lowEnd = true; }
+        if (slow) console.info(`[perf] va lento: escalón ${perfStep}${game.lowEnd ? ', ahorro desde el próximo nivel' : ''}`);
       }
     }
     requestAnimationFrame(loop);

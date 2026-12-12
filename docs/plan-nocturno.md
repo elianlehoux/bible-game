@@ -183,11 +183,11 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Cargar cada nivel con `import()` dinámico (`create` asíncrono o un cargador en `game.ts`), para que el primer cuadro cargue menos.
   - Revisar que el service worker siga precargando todo (modo sin conexión).
   - Medir el tiempo hasta la pantalla de título en `npm run preview` con la red limitada (DevTools no está disponible: usar `performance.now()` en `main.ts` y escribirlo en la consola con `?perf`).
-- [ ] **B8. Calidad adaptable.**
+- [x] **B8. Calidad adaptable.**
   - Hoy `lowEnd` mira el tamaño de pantalla y los núcleos, y baja la proporción de píxeles si el promedio cae de 40 fps.
   - Agregar un segundo escalón: menos pasto (`grass` n × 0,6), sombras a 1024 y niebla más cercana.
   - Agregar una opción en la pantalla de título: "Calidad: automática / alta / ahorro", guardada en `localStorage`.
-- [ ] **B9. Cerrar el bloque.** Repetir las mediciones de B2 en `docs/rendimiento.md` (antes y después) y correr el recorrido automático de A2 en los 4 niveles.
+- [x] **B9. Cerrar el bloque.** Repetir las mediciones de B2 en `docs/rendimiento.md` (antes y después) y correr el recorrido automático de A2 en los 4 niveles.
 
 ### Bloque C — Gráficos (rama `claude/c-graficos`). Después de cada tarea, mirar `?perf`: no perder más de 10 % de fps.
 
@@ -508,4 +508,19 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Con `?perf` se anota el tiempo hasta el primer cuadro.
   - Arreglo: en la worktree, el servidor de desarrollo rechazaba las fuentes (403). Las capturas anteriores de esta noche usaban la letra de reemplazo.
   - Sigue: B8.
+- 2026-12-12 03:35 — B8 — Hecha.
+  - En el título hay un botón «Calidad: Automática / Alta / Ahorro» (`src/game/quality.ts`). Se guarda en `localStorage` y se aplica recargando.
+  - En automática, la calidad baja en dos escalones:
+    1. si va a menos de 40 fps, baja la proporción de píxeles a 1;
+    2. si 4 s después sigue lento, `game.lowEnd = true` y los niveles siguientes salen con menos pasto y la sombra en 1024.
+  - La niebla no se acercó: no ahorra nada si no se acorta también el plano lejano de la cámara, y eso cambiaría lo que se ve del valle.
+  - Comprobado: el botón mide 44 px, entra en 360×640 y rota las tres opciones (Alta deja la proporción de píxeles en 2, Ahorro en 1).
+  - Ojo: con el panel oculto los fps salen en 1, así que la calidad automática se pone en ahorro durante las pruebas. No afecta los draw calls, pero sí la cantidad de pasto.
+- 2026-12-12 03:45 — B9 — Bloque B cerrado.
+  - Draw calls entre −44 % y −78 % según la vista; apuntando con la honda, de 491 a 134.
+  - Las texturas ya no se acumulan.
+  - El recorrido automático completa los 4 niveles con los tiempos de siempre.
+  - Caché del service worker: `honda-v12`.
+  - PR del bloque B, apilado sobre el del bloque A (#6).
+  - Sigue: bloque C (rama `claude/c-graficos`), empezando por C1.
 

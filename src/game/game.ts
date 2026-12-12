@@ -79,7 +79,7 @@ export class Game {
   private look = new THREE.Vector3();
   private tmp = new THREE.Vector3();
 
-  constructor(private camera: THREE.PerspectiveCamera, private stage: HTMLElement, lowEnd: boolean) {
+  constructor(private camera: THREE.PerspectiveCamera, private stage: HTMLElement, public lowEnd: boolean) {
     this.input = new Input(stage, document.getElementById('joy')!, document.getElementById('knob')!, document.getElementById('act')!);
     this.input.onAction = () => this.action();
     this.input.onTap = () => { if (this.dialog.open) this.dialog.advance(); };
@@ -138,7 +138,9 @@ export class Game {
       teleport: (x, z, yaw) => { this.pl.x = x; this.pl.z = z; if (yaw !== undefined) this.pl.yaw = yaw; },
     };
     this.ctx = {
-      hud: this.hud, dialog: this.dialog, player, camera, lowEnd,
+      hud: this.hud, dialog: this.dialog, player, camera,
+      // Se lee al crear cada nivel: si la calidad automática baja a "ahorro", el próximo nivel ya sale más liviano.
+      get lowEnd() { return game.lowEnd; },
       get T() { return game.T; },
       quest: (text, progress) => this.hud.setQuest(text, progress ?? null),
       complete: () => this.complete(),
