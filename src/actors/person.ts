@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { mat, mesh, BRONZE } from '../util/materials';
+import { mat, BRONZE } from '../util/materials';
 import { rand } from '../util/math';
 import { H } from '../world/ground';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergePieces, type Piece } from '../util/merge';
 
 /**
  * Apariencia de un personaje armado con formas simples.
@@ -46,6 +46,32 @@ export interface Person {
   armsUp: boolean;
   /** El brazo derecho lo controla la honda. */
   sling: boolean;
+  /** Sus mallas, para prender y apagar la sombra según la distancia. */
+  meshes: THREE.Mesh[];
+  /** Los grandes (Goliat) hacen sombra siempre. */
+  big: boolean;
+}
+
+/** Personajes en la escena actual, para decidir quién hace sombra. */
+const PEOPLE = new Set<Person>();
+/** Más lejos que esto de David, un personaje no hace sombra: en el teléfono serían unos pocos píxeles. */
+const SHADOW_R = 22;
+
+/**
+ * Prende la sombra de los personajes cercanos a (x, z) y la apaga en los lejanos. Cada personaje cuesta unos seis
+ * draw calls más en la pasada de sombras, así que esto es lo que más pesa en el valle lleno de gente.
+ */
+export function shadowLod(x: number, z: number): void {
+  for (const p of PEOPLE) {
+    const on = p.big || Math.hypot(p.g.position.x - x, p.g.position.z - z) < SHADOW_R;
+    if (p.meshes[0].castShadow === on) continue;
+    for (const m of p.meshes) m.castShadow = on;
+  }
+}
+
+/** Olvida a todos los personajes (al descargar el nivel; la escena se libera aparte). */
+export function forgetPeople(): void {
+  PEOPLE.clear();
 }
 
 const GEO = {
@@ -72,19 +98,14 @@ const EYE = mat('#1a1410');
 const WOOD = mat('#6a4a30');
 const GOLD = mat('#e2b445', { metalness: 0.6, roughness: 0.3 });
 
-/** Material común de las piezas mate: el color va en cada vértice, así una parte entera es un solo draw call. */
-const PAINT = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.84, metalness: 0, flatShading: true });
-const PAINT_2S = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.84, metalness: 0, flatShading: true, side: THREE.DoubleSide });
-
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 /**
- * Junta las piezas de una parte rígida del cuerpo (una pierna, un brazo, el torso, la cabeza) en pocas mallas.
- * Las mate se pintan con color por vértice y van todas en una; las de metal (bronce, oro) brillan distinto y van
- * aparte, una por material. Menos draw calls en la pasada normal y en la de sombras.
+ * Junta las piezas de una parte rígida del cuerpo (una pierna, un brazo, el torso, la cabeza) en pocas mallas
+ * (ver `mergePieces`).
  */
 class Parts {
-  private list: { geo: THREE.BufferGeometry; m: THREE.MeshStandardMaterial; mx: THREE.Matrix4 }[] = [];
+  private list: Piece[] = [];
 
   add(geo: THREE.BufferGeometry, m: THREE.MeshStandardMaterial, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): this {
     _q.setFromEuler(_e.set(rx, ry, rz));
@@ -94,31 +115,13 @@ class Parts {
 
   /** Arma las mallas en (x, y, z) dentro de `parent`. Devuelve la principal; las demás quedan colgadas de ella. */
   build(parent: THREE.Object3D, x = 0, y = 0, z = 0): THREE.Mesh {
-    const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    const inv = _m.makeTranslation(-x, -y, -z);
-    for (const it of this.list) {
-      const paint = it.m.metalness === 0 && !it.m.transparent;
-      const target: THREE.Material = paint ? (it.m.side === THREE.DoubleSide ? PAINT_2S : PAINT) : it.m;
-      const g = it.geo.index ? it.geo.toNonIndexed() : it.geo.clone();
-      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-      g.applyMatrix4(it.mx).applyMatrix4(inv);
-      if (paint) {
-        const n = g.attributes.position.count, c = new Float32Array(n * 3), col = it.m.color;
-        for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
-        g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-      }
-      let arr = buckets.get(target);
-      if (!arr) buckets.set(target, (arr = []));
-      arr.push(g);
-    }
-    let main: THREE.Mesh | null = null;
-    for (const [m, geos] of buckets) {
-      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos)!;
-      if (geos.length > 1) for (const g of geos) g.dispose();
-      const me = mesh(merged, m);
-      if (!main) { main = me; me.position.set(x, y, z); parent.add(me); } else main.add(me);
-    }
-    return main!;
+    const inv = new THREE.Matrix4().makeTranslation(-x, -y, -z);
+    for (const it of this.list) it.mx.premultiply(inv);
+    const [main, ...rest] = mergePieces(this.list);
+    main.position.set(x, y, z);
+    parent.add(main);
+    for (const me of rest) main.add(me);
+    return main;
   }
 }
 
@@ -203,7 +206,11 @@ export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, 
   g.position.set(x, H(x, z), z);
   g.rotation.y = yaw;
   scene.add(g);
-  return { g, rig, body, legL, legR, armL, armR, phase: 0, seed: rand() * 6, armsUp: false, sling: false };
+  const meshes: THREE.Mesh[] = [];
+  g.traverse((ob) => { if ((ob as THREE.Mesh).isMesh) meshes.push(ob as THREE.Mesh); });
+  const p: Person = { g, rig, body, legL, legR, armL, armR, phase: 0, seed: rand() * 6, armsUp: false, sling: false, meshes, big: (o.scale ?? 1) > 1.3 };
+  PEOPLE.add(p);
+  return p;
 }
 
 /** Caminar (speed 0..1), respirar y festejar. */
@@ -233,5 +240,6 @@ export function animatePerson(p: Person, speed: number, dt: number, t: number): 
 /** Saca al personaje de la escena y libera sus mallas (cada personaje tiene las suyas, ya armadas). */
 export function removePerson(scene: THREE.Scene, p: Person): void {
   scene.remove(p.g);
+  PEOPLE.delete(p);
   p.g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
 }

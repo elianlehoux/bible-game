@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bake } from '../util/merge';
 import { H, type Collider, type Point } from './ground';
 import { mat, mesh } from '../util/materials';
 import { rand } from '../util/math';
@@ -184,13 +185,12 @@ export function tents(scene: THREE.Scene, list: TentDef[], colliders: Collider[]
     door.computeVertexNormals();
     grp.add(new THREE.Mesh(door, mat('#2a2018', { side: THREE.DoubleSide })));
     for (const px of [-l - 0.05, l + 0.05]) grp.add(mesh(POLE, WOOD, px, h + 0.1, 0));
-    if (big) {
-      grp.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), WOOD, l + 0.05, h + 0.9, 0));
-      flags.add(grp, l + 0.05, h + 1.6, 0, '#e2b445');
-    } else if (t.kind === 'red' || t.kind === 'stripe') {
-      grp.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 5), WOOD, l + 0.05, h + 0.7, 0));
-      flags.add(grp, l + 0.05, h + 1.25, 0, '#b43a28');
-    }
+    if (big) grp.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), WOOD, l + 0.05, h + 0.9, 0));
+    else if (t.kind === 'red' || t.kind === 'stripe') grp.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 5), WOOD, l + 0.05, h + 0.7, 0));
+    // La lona, la puerta y los palos no se mueven: una sola malla. La bandera flamea, así que va aparte.
+    bake(grp);
+    if (big) flags.add(grp, l + 0.05, h + 1.6, 0, '#e2b445');
+    else if (t.kind === 'red' || t.kind === 'stripe') flags.add(grp, l + 0.05, h + 1.25, 0, '#b43a28');
     scene.add(grp);
     colliders.push({ x: t.x, z: t.z, r: big ? 3.2 : 2.4 });
   }
@@ -218,6 +218,7 @@ export function fire(scene: THREE.Scene, p: Point, colliders: Collider[]): (t: n
   const light = new THREE.PointLight('#ff9a46', 4.4, 14, 2);
   light.position.y = 1.1;
   grp.add(f1, f2, light);
+  bake(grp, [f1, f2]);
   scene.add(grp);
   colliders.push({ x: p.x, z: p.z, r: 1.1 });
   return (t) => {
@@ -245,6 +246,7 @@ export function house(scene: THREE.Scene, x: number, z: number, rot: number, w: 
   }
   g.add(mesh(new THREE.BoxGeometry(0.9, 1.6, 0.06), mat('#3a2a1c'), 0, 1.1, d / 2 + 0.01));
   g.add(mesh(new THREE.BoxGeometry(0.45, 0.4, 0.06), mat('#2a2018'), w * 0.28, h * 0.62, d / 2 + 0.01));
+  bake(g);
   scene.add(g);
   // Varios círculos a lo largo de la casa para que el choque se ajuste al rectángulo.
   const n = Math.max(1, Math.round(Math.max(w, d) / Math.min(w, d)));
@@ -307,6 +309,7 @@ export function baggage(scene: THREE.Scene, p: Point, colliders: Collider[]): vo
     if (kind === 0) m.scale.set(1, 0.8, 1.1);
     g.add(m);
   }
+  bake(g);
   scene.add(g);
   colliders.push({ x: p.x, z: p.z, r: 1.6 });
 }

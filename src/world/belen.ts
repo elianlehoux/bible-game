@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bake } from '../util/merge';
 import { vnoise, smooth, rand, distPaths } from '../util/math';
 import { createTerrainMesh, setGround, clampEllipse, type Collider, type Point, type World } from './ground';
 import { createSky, ATARDECER, MANANA } from './sky';
@@ -103,6 +104,7 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   const cairn = new THREE.Group();
   cairn.position.set(SALIDA.x, heightBelen(SALIDA.x, SALIDA.z), SALIDA.z);
   for (let i = 0; i < 4; i++) cairn.add(mesh(new THREE.DodecahedronGeometry(0.45 - i * 0.08, 0), mat('#cfc3a7'), 0, 0.3 + i * 0.55, 0));
+  bake(cairn);
   scene.add(cairn);
 
   // Vegetación.

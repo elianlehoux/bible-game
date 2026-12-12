@@ -164,7 +164,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Compartir las geometrías entre personas (caché por forma y tamaño) y los materiales con `mat()`.
   - Evaluar unir las piezas rígidas del torso en una sola geometría por persona (`mergeGeometries`) y dejar sueltas solo las articulaciones animadas.
   - Medir draw calls antes y después en el nivel 4, que tiene 12 personas o más.
-- [ ] **B4. Sombras.**
+- [x] **B4. Sombras.**
   - Revisar `src/world/sky.ts`: mapa de 2048, o 1024 en gama baja.
   - Ajustar la cámara de sombra para que siga a David con un encuadre justo.
   - Hacer que los objetos estáticos lejanos no proyecten sombra (`castShadow` solo cerca).
@@ -484,4 +484,11 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
     - las capturas de David y de Goliat se ven igual que antes;
     - `autoplayAll` completa los 4 niveles sin avisos.
   - Sigue: B4 (sombras: que solo hagan sombra las cosas grandes y cercanas).
+- 2026-12-12 02:25 — B4 — Hecha.
+  - Personajes lejanos sin sombra, y casas, tiendas, ovejas, fogata y bagaje fusionados (`bake`).
+  - Draw calls: el pastor 187 → 68, la pelea 180 → 104, apuntando 174 → 133, el gigante 87 → 58. Tabla en `docs/rendimiento.md`.
+  - Capturas de David, las ovejas, el redil y las tiendas: se ven igual.
+  - `autoplayAll` completa los 4 niveles.
+  - Al volver, el servidor de desarrollo estaba caído y hubo que reiniciarlo con preview_start "web".
+  - Sigue: B5.
 

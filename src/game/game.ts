@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { H, setGround, disposeScene, type Collider } from '../world/ground';
-import { createPerson, animatePerson, removePerson, type Person, type Look } from '../actors/person';
+import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, type Person, type Look } from '../actors/person';
 import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
@@ -61,6 +61,8 @@ export class Game {
   private T = 0;
   /** Durante el recorrido automático de prueba, el ciclo normal no avanza el juego. */
   private auto = false;
+  /** Cuenta regresiva para revisar qué personajes hacen sombra (no hace falta en cada cuadro). */
+  private lodT = 0;
 
   readonly music = new Music();
   private hud = new Hud();
@@ -149,7 +151,7 @@ export class Game {
 
   /** Construye el nivel n (sin empezarlo). En la pantalla de título se ve de fondo. */
   load(n: number): void {
-    if (this.level) disposeScene(this.scene);
+    if (this.level) { forgetPeople(); disposeScene(this.scene); }
     this.def = NIVELES[n - 1];
     this.dialog.close();
     this.hud.hideAll();
@@ -419,6 +421,7 @@ export class Game {
     }
     this.camera.lookAt(this.look);
     this.level.world.sun.place(this.pl.x, this.pl.z);
+    if ((this.lodT -= rdt) <= 0) { this.lodT = 0.25; shadowLod(this.pl.x, this.pl.z); }
   }
 
   // ---------- Pruebas ----------
@@ -488,6 +491,8 @@ export class Game {
       },
       skipDialog: () => { for (let i = 0; i < 40 && self.dialog.open; i++) self.dialog.advance(), self.dialog.advance(); },
       level$: () => self.level,
+      /** La escena, para inspeccionarla desde la consola. */
+      scene: () => self.scene,
       get music() { return self.music.state; },
       /** Avanza el juego s segundos en pasos de 1/30 (sirve con la pestaña oculta). */
       step: (s: number) => { for (let i = 0; i < s * 30; i++) self.tick((1 / 30) * self.timeScale, 1 / 30); },

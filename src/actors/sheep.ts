@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bake } from '../util/merge';
 import { mat, mesh } from '../util/materials';
 import { rand, lerpAngle } from '../util/math';
 import { H } from '../world/ground';
@@ -28,6 +29,8 @@ export function createSheep(scene: THREE.Scene, x: number, z: number, scale = 1)
   b.scale.set(0.95, 0.85, 1.3);
   g.add(b, mesh(HEAD, DARK, 0, 0.9, 0.68));
   for (const [lx, lz] of [[-0.22, -0.35], [0.22, -0.35], [-0.22, 0.35], [0.22, 0.35]]) g.add(mesh(LEG, DARK, lx, 0.25, lz));
+  // Cuerpo, cabeza y patas no se mueven entre sí: una sola malla por oveja.
+  bake(g);
   g.position.set(x, H(x, z), z);
   scene.add(g);
   return { g, home: { x, z }, tx: x, tz: z, wait: rand() * 3, roam: 4.5 };

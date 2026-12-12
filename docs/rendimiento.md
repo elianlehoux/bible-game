@@ -49,3 +49,31 @@ Bundle: 668,6 kB (178,3 kB con gzip).
   - Antes, cada vez que se cargaba un nivel quedaban 2–3 texturas de GPU sin liberar.
   - Comprobado recargando cada nivel dos veces: los números no cambian.
 
+## Después de B4 (2026-12-12)
+
+Descubrimiento: tres cuartos de los draw calls eran de la pasada de sombras. Al apuntar con la honda había 233 draws
+con sombras y 64 sin ellas.
+
+| Vista | Base | B3 | B4 |
+|---|---|---|---|
+| Nivel 1, pelea | 202 | 180 | 104 |
+| Nivel 2, el pastor | 252 | 193 | 68 |
+| Nivel 3, mirador | 156 | 130 | 88 |
+| Nivel 4, Saúl | — | 175 | 139 |
+| Nivel 4, el gigante a la vista | 261 | 142 | 58 |
+| Nivel 4, apuntando con la honda | 491 | 233 | 133 |
+
+- **Sombras por distancia.** Los personajes a más de 22 m de David no hacen sombra (`shadowLod`, cada 0,25 s). Goliat
+  siempre la hace.
+- **Objetos estáticos fusionados.** `bake()` (`src/util/merge.ts`) junta las mallas de un grupo que no se mueve:
+  - casas: 8 → 1;
+  - tiendas: 4–5 → 1, con la bandera aparte porque flamea;
+  - fogata: 10 → 1, con las llamas aparte;
+  - bagaje: 9 → 1;
+  - ovejas: 6 → 1;
+  - mojones: 4 → 1.
+- **Lo que no se cambió:**
+  - Achicar la caja de sombras casi no ahorra (de ±36 a ±22 m: 233 → 197) y deja sombras cortadas en el borde.
+  - Actualizar el mapa de sombras cada dos cuadros puede verse como parpadeo al caminar. Queda para B8, solo si un
+    teléfono real lo necesita.
+
