@@ -72,13 +72,13 @@ export const DIALOGOS = {
   ],
   desafio: [
     L('Goliat', '¡Elijan a un hombre que baje a pelear conmigo! Si me vence, seremos sus siervos. Si yo lo venzo, ustedes serán los nuestros.', '1 S 17:8–9, 23'),
-    L(N, 'Al ver al filisteo, los hombres de Israel retroceden con mucho miedo.', '1 S 17:24'),
+    L(N, 'Al ver al filisteo, los hombres de Israel huyen de él con mucho miedo.', '1 S 17:24'),
   ],
   eliabAntes: [L('Eliab', '¿David? Deja primero tu carga con el guarda del bagaje.')],
   eliabDespues: [L('Eliab', '¿Todavía sigues aquí, David?')],
   soldadoAntes: [L('Soldado', '¡A formar! El ejército sale a la batalla.', '1 S 17:20')],
   saulAntes: [L('Saúl', 'Muchacho, ¿no deberías estar con tus hermanos?')],
-  hermano: [L('Abinadab', 'Ese gigante sale cada día. Nadie se atreve a bajar.', '1 S 17:16')],
+  hermano: [L('Abinadab', 'Ese gigante sale cada día. Nadie se atreve a bajar.', '1 S 17:11, 16')],
   hermanoSama: [L('Sama', 'Quédate atrás, hermanito. Esto no es como cuidar ovejas.')],
   soldado1: [
     L('Soldado', '¿Vieron a ese hombre? Sale a desafiar a Israel. Ya van cuarenta días, mañana y tarde.', '1 S 17:16, 25'),
@@ -87,7 +87,7 @@ export const DIALOGOS = {
   ],
   eliabEnojo: [
     L('Eliab', '¿A qué viniste? ¿Con quién dejaste las pocas ovejas en el desierto? Yo conozco tu soberbia: viniste a ver la batalla.', '1 S 17:28'),
-    L('David', '¿Qué hice ahora? ¿No es solo una pregunta?', '1 S 17:29'),
+    L('David', '¿Qué hice ahora? ¿No fueron solo palabras?', '1 S 17:29'),
   ],
   soldado2: [
     L('David', '¿Es verdad lo que dicen del que venza al filisteo?', '1 S 17:30'),
@@ -117,7 +117,7 @@ export const DIALOGOS = {
   ],
   victoria: [
     L(N, 'La piedra se clava en la frente del filisteo, y cae con el rostro en tierra.', '1 S 17:49'),
-    L(N, 'Cuando los filisteos ven caer a su campeón, huyen. Israel grita de alegría y los persigue.', '1 S 17:51–52'),
+    L(N, 'Cuando los filisteos ven caer a su campeón, huyen. Israel lanza el grito de guerra y los persigue.', '1 S 17:51–52'),
   ],
   abner: [
     L(N, 'Abner, el jefe del ejército, lleva a David ante Saúl.', '1 S 17:55–57'),

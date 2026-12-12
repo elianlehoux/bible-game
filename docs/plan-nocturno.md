@@ -274,7 +274,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 - [x] **E1. Traer el texto de la RV1909.**
   - Bajar 1 Samuel 16, 17 y 18:1–5 de Wikisource (dominio público) y guardarlo en `docs/textos/1-samuel-rv1909.md`, con la URL de origen y la fecha de descarga.
   - Si no se puede bajar, anotarlo como bloqueada y seguir.
-- [ ] **E2. Cotejar cada línea con referencia.**
+- [x] **E2. Cotejar cada línea con referencia.**
   - En `src/content/nivel1-4.ts`, comparar cada `L(..., ref)` con el versículo.
   - Hacer una tabla en `docs/textos/cotejo-episodio1.md` con las columnas: línea del juego, referencia, ¿es fiel?, comentario.
   - Corregir las referencias mal puestas y las paráfrasis que digan más que el texto. Hay que revisar en particular:
@@ -282,7 +282,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
     - las cifras del soldado sobre el peso de la cota (17:5);
     - «Eliab era alto» (16:7).
   - Las líneas inventadas sin referencia (diálogos de ambiente) tienen que ser neutras y no poner palabras en boca de personajes bíblicos que contradigan el texto.
-- [ ] **E3. Omisiones conscientes.**
+- [x] **E3. Omisiones conscientes.**
   - Documentar en `docs/textos/cotejo-episodio1.md` qué se omite y por qué. Por ejemplo, 17:51 (la espada y la cabeza) y 17:54 se dejan fuera por la edad del público.
   - Que el omitir no cambie el sentido.
 
@@ -652,4 +652,17 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
 - 2026-12-12 13:30 — E1 — Hecha (rama `claude/e-textos`, apilada sobre `claude/d-sonido`).
   - `docs/textos/1-samuel-rv1909.md`: 1 Samuel 16, 17 y 18:1–5 de Wikisource (86 versículos), con la URL y la fecha.
   - Se conserva la ortografía de 1909 y solo se quitaron las marcas de wiki.
+- 2026-12-12 13:45 — E2 y E3 — Hechas. Bloque E cerrado.
+  - `docs/textos/cotejo-episodio1.md`:
+    - las 54 líneas con referencia contra la RV1909, y contra la KJV donde la RV1909 se aparta del hebreo;
+    - las decisiones de traducción (bronce como la KJV y el hebreo, aunque la RV1909 dice acero; «jefe de mil»; «valle de Ela»);
+    - la tabla de omisiones (17:51, 54 y 57 por la edad del público, más 17:44, 17:46 en parte y 17:47).
+  - Cuatro correcciones en `src/content/nivel4.ts`:
+    - 17:24, «retroceden» pasa a «huyen de él»;
+    - Abinadab: se agrega 17:11 a la referencia;
+    - 17:29, «¿No es solo una pregunta?» pasa a «¿No fueron solo palabras?»;
+    - 17:52, «grita de alegría» pasa a «lanza el grito de guerra».
+  - Las dos líneas del plan («cuarenta días» y lo que Goliat lleva entre los hombros) se revisaron y no hubo que cambiar nada. La primera está bien citada; lo segundo es una omisión del modelo que no contradice ninguna versión.
+  - Para el usuario: decidir si se deja «Esa noche, ninguna oveja se perdió» (cierre del nivel 1, sin referencia) y si se suma 17:47 al diálogo final.
+  - Caché del service worker: `honda-v15`.
 
