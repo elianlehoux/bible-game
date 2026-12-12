@@ -271,7 +271,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque E — Texto bíblico de respaldo (rama `claude/e-textos`)
 
-- [ ] **E1. Traer el texto de la RV1909.**
+- [x] **E1. Traer el texto de la RV1909.**
   - Bajar 1 Samuel 16, 17 y 18:1–5 de Wikisource (dominio público) y guardarlo en `docs/textos/1-samuel-rv1909.md`, con la URL de origen y la fecha de descarga.
   - Si no se puede bajar, anotarlo como bloqueada y seguir.
 - [ ] **E2. Cotejar cada línea con referencia.**
@@ -649,4 +649,7 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - D3: botones «Música» y «Efectos» en el título, que rotan entre 100, 60, 30 y 0 %. Se guardan en `honda.volumen`, y al tocar «Efectos» suena un balido de prueba. El audio sigue sin arrancar hasta el primer toque. En el teléfono los tres ajustes ocupan dos líneas.
   - Caché del service worker: `honda-v14`.
   - PR apilado sobre el del bloque C.
+- 2026-12-12 13:30 — E1 — Hecha (rama `claude/e-textos`, apilada sobre `claude/d-sonido`).
+  - `docs/textos/1-samuel-rv1909.md`: 1 Samuel 16, 17 y 18:1–5 de Wikisource (86 versículos), con la URL y la fecha.
+  - Se conserva la ortografía de 1909 y solo se quitaron las marcas de wiki.
 
