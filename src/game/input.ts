@@ -89,8 +89,12 @@ export class Input {
     stage.addEventListener('pointercancel', (e) => endDrag(e, true));
   }
 
+  /** Joystick virtual del recorrido automático de prueba (null = el jugador manda). */
+  bot: { x: number; y: number } | null = null;
+
   /** Dirección pedida por el jugador: x a la derecha, y hacia abajo (como en pantalla). */
   axis(): { x: number; y: number } {
+    if (this.bot) return this.bot;
     let x = this.joy.x, y = this.joy.y;
     if (this.keys.has('left')) x -= 1;
     if (this.keys.has('right')) x += 1;

@@ -122,11 +122,11 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque A — Arranque y recorrido completo (rama `claude/a-recorrido`)
 
-- [ ] **A1. Estado de la cadena de PR.**
+- [x] **A1. Estado de la cadena de PR.**
   - Revisar si los PR #2–#5 se unieron.
   - Si se unieron: rebasear `claude/plan-nocturno` sobre `origin/main`.
   - Verificar que GitHub Pages publicó (`gh run list --workflow web.yml --limit 3`).
-- [ ] **A2. Recorrido automático en `?debug`.**
+- [x] **A2. Recorrido automático en `?debug`.**
   - Agregar `__game.autoplay(n)`: juega solo el nivel n con las recetas de la sección 2 (caminar a cada objetivo, pasar diálogos, ejecutar acciones, apuntar con `solve()`).
   - Devuelve una tabla `{tramo, segundos}` y el estado final.
   - Conviene que cada nivel exporte su "guion de prueba" desde `debug()` para que el recorrido no dependa de coordenadas copiadas.
@@ -431,3 +431,22 @@ Agregar tareas nuevas al final de esta sección, con el mismo detalle (qué, dó
 Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — rama/commit — qué sigue`.
 
 - 2026-12-11 21:50 — Plan escrito. Rama `claude/plan-nocturno` (sale de `claude/nivel4-revision`, PR #5). PRs #2–#5 abiertos, sin unir. Activaciones programadas para las 2:05 y las 7:10 del 12/12. Sigue: **A1**.
+- 2026-12-11 22:10 — A1 — PRs #2–#5 abiertos, sin unir; sus compilaciones en CI pasan. Hecha.
+- 2026-12-11 23:05 — A2 — Recorrido automático: `__game.autoplay(n, {leer, hasta, limite})` y `__game.autoplayAll()` (src/game/autoplay.ts). Usan joystick virtual, flecha guía, botón y lectura de cada línea; los niveles dan pistas con `bot()`. Hecha.
+  - Línea base (segundos de juego con lectura cómoda):
+    | Nivel | Total | Diálogo | Quieto | Caminando |
+    |---|---|---|---|---|
+    | 1 | 106 | 35 | 36 | 34 |
+    | 2 | 63 | 42 | 4 | 17 |
+    | 3 | 61 | 11 | 12 | 38 |
+    | 4 | 185 | 150 | 8 | 26 |
+  - Total del episodio: unos 7 min, más las pantallas entre niveles. La meta es 10–15.
+  - El nivel 4 es 81 % lectura: tenerlo en cuenta en G7.
+  - Arreglos que salieron de la prueba:
+    - El botón elegía al más cercano y no a quien señala la flecha: Sama en vez de Eliab; Abinadab en vez del soldado. Ahora gana el que señala la flecha si está al alcance (`GUIDE_BONUS`).
+    - Los `setTimeout` del nivel 4 pasan a tiempo de juego (`src/util/later.ts`).
+    - Los atajos `play` y `autoplay` cortan la pantalla entre niveles pendiente.
+    - El mapa de la guía del nivel 4 ya no se crea en cada cuadro.
+  - Pendiente menor: en el nivel 4, David se traba una vez al salir del bagaje hacia Eliab (cerca de -22.6, -21.5).
+  - Sigue: A3.
+

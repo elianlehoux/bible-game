@@ -7,7 +7,7 @@ import { DAVID } from '../content/comun';
 import { DIALOGOS as D, MISIONES, AVISOS } from '../content/nivel1';
 import { lerpAngle, rand } from '../util/math';
 import { Fx } from '../game/fx';
-import type { CamShot, Level, LevelCtx, LevelDef, Target } from './types';
+import type { BotHint, CamShot, Level, LevelCtx, LevelDef, Target } from './types';
 
 type Stage = 'juntar' | 'leon' | 'perseguir' | 'pelea' | 'volver' | 'fin';
 type Flock = Sheep & { state: 'graze' | 'follow' | 'pen' | 'carried' | 'loose'; lamb: boolean; order: number };
@@ -654,6 +654,19 @@ class Pastor implements Level {
     this.stage = 'fin';
     this.updateQuest();
     this.ctx.dialog.say(D.fin, () => { this.endT = 0; });
+  }
+
+  /**
+   * Recorrido automático: con el rebaño detrás, entrar al redil por la abertura (la flecha solo señala la
+   * entrada); en la pelea, golpear solo cuando el círculo se pone rojo.
+   */
+  bot(): BotHint | null {
+    if (this.stage === 'pelea') return { act: this.inWindow() && !this.ready && this.cool <= 0 };
+    if (this.guide() === GATE) {
+      const pl = this.ctx.player;
+      return { go: rodear(pl.x, pl.z, REDIL.x, REDIL.z) };
+    }
+    return null;
   }
 
   debug() {

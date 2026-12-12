@@ -3,7 +3,8 @@ import { H } from '../world/ground';
 import { createCamino, px, LOMA, Z_START, Z_END, type Camino } from '../world/camino';
 import { DAVID_CARGA } from '../content/comun';
 import { DIALOGOS as D, ENTRADA, MISIONES, RELATO, ZONAS } from '../content/nivel3';
-import type { CamShot, Level, LevelCtx, LevelDef, Target } from './types';
+import type { Point } from '../world/ground';
+import type { BotHint, CamShot, Level, LevelCtx, LevelDef, Target } from './types';
 
 type Stage = 'camino' | 'mirador' | 'grito' | 'corre' | 'fin';
 
@@ -89,6 +90,16 @@ class Viaje implements Level {
       this.endT = 0;
     }
     if (this.endT >= 0 && (this.endT += dt) > 2.8) { this.endT = -2; this.ctx.complete(); }
+  }
+
+  private ahead: Point = { x: 0, z: 0 };
+
+  /** Recorrido automático: seguir el camino hacia el norte (no hay flecha guía: el camino es la guía). */
+  bot(): BotHint | null {
+    const z = this.ctx.player.z - 10;
+    this.ahead.x = px(z);
+    this.ahead.z = z;
+    return { go: this.ahead };
   }
 
   debug() {

@@ -9,8 +9,9 @@ import { ELENCO, GOLIAT, ESCUDERO, ABNER, DIALOGOS as D, MISIONES, ZONAS, AVISOS
 import { clamp, lerpAngle, smooth } from '../util/math';
 import { softDot } from '../util/materials';
 import { Fx } from '../game/fx';
+import { Later } from '../util/later';
 import { Sling, type MissReason } from '../game/sling';
-import type { Level, LevelCtx, LevelDef, Target, CamShot } from './types';
+import type { BotHint, Level, LevelCtx, LevelDef, Target, CamShot } from './types';
 
 type Stage = 'bagaje' | 'hermanos' | 'desafio' | 'preguntar' | 'otro' | 'saul' | 'armadura' | 'quitar' | 'piedras' | 'gigante' | 'approach' | 'aim' | 'cutscene' | 'fin';
 type Zone = keyof typeof ZONAS;
@@ -19,6 +20,8 @@ interface Npc { id: NpcId; name: string; x: number; z: number; tx: number; tz: n
 interface StoneObj { grp: THREE.Group; st: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; glow: THREE.Sprite; x: number; z: number }
 
 const GOLIAT_SCALE = GOLIAT.scale ?? 1;
+/** Con quién hay que hablar en cada etapa (lo señala la flecha guía). */
+const GUIA: Partial<Record<Stage, NpcId>> = { bagaje: 'guarda', hermanos: 'eliab', preguntar: 'sold1', otro: 'sold2', saul: 'saul' };
 /** Goliat espera entre las filas filisteas hasta que sale a desafiar (1 S 17:23). */
 const GOLIAT_RANKS: Point = { x: 22, z: 0 };
 
@@ -53,6 +56,7 @@ class Valle implements Level {
   private desafioT = 0;
   private retreated = false;
   private fx: Fx;
+  private later = new Later();
   private sling: Sling;
   private head = new THREE.Vector3();
   private shot: CamShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), rate: 3 };
@@ -195,6 +199,7 @@ class Valle implements Level {
       pl.yaw = lerpAngle(pl.yaw, Math.atan2(this.sling.forward.x, this.sling.forward.z), 1 - Math.exp(-dt * 10));
     }
     if (this.abner.g.visible) animatePerson(this.abner, 0, dt, this.ctx.T);
+    this.later.update(dt);
     this.fx.update(dt);
     void rdt;
   }
@@ -270,7 +275,7 @@ class Valle implements Level {
     this.updateQuest();
     // Reemplaza al aviso anterior: si se juntan seguidas, no se acumulan para después.
     this.ctx.hud.toast(AVISOS.piedra(this.nStones), 1.4, true);
-    if (this.nStones === 5) setTimeout(() => this.say(D.piedrasCompletas, () => this.setStage('gigante')), 500);
+    if (this.nStones === 5) this.later.add(0.5, () => this.say(D.piedrasCompletas, () => this.setStage('gigante')));
   }
 
   // ---------- Personajes ----------
@@ -335,8 +340,7 @@ class Valle implements Level {
 
   /** Con quién hablar en cada momento, las piedras del arroyo y por último Goliat. */
   guide(): Point | null {
-    const who: Partial<Record<Stage, NpcId>> = { bagaje: 'guarda', hermanos: 'eliab', preguntar: 'sold1', otro: 'sold2', saul: 'saul' };
-    const id = who[this.stage];
+    const id = GUIA[this.stage];
     if (id) return this.npcs.find((n) => n.id === id) ?? null;
     if (this.stage === 'gigante') return this.gpos;
     if (this.stage !== 'piedras') return null;
@@ -438,11 +442,11 @@ class Valle implements Level {
     this.fx.dust(r.at.x, r.at.y, r.at.z, 10, 0.6);
     const msg: Record<MissReason, string> = { armor: AVISOS.coraza, high: AVISOS.alto, low: AVISOS.bajo, right: AVISOS.derecha, left: AVISOS.izquierda, long: AVISOS.largo };
     this.ctx.hud.toast(msg[r.reason] + (this.ammo > 0 ? AVISOS.quedan(this.ammo) : ''), 2.4, true);
-    setTimeout(() => {
+    this.later.add(0.6, () => {
       if (this.stage !== 'aim') return;
       this.ctx.hud.aim(AVISOS.apuntar);
       if (this.ammo <= 0) { this.ammo = 5; this.updateQuest(); this.ctx.hud.toast(AVISOS.recarga, 2); }
-    }, 600);
+    });
   }
 
   private win(at: THREE.Vector3): void {
@@ -477,7 +481,7 @@ class Valle implements Level {
       this.say(D.victoria, () => {
         for (const n of this.npcs) { if (n.side === 'filisteo') n.flee = true; else n.p.armsUp = true; }
         this.escudero.flee = true;
-        setTimeout(() => this.presentToSaul(), 2600);
+        this.later.add(2.6, () => this.presentToSaul());
       });
     }
   }
@@ -533,6 +537,26 @@ class Valle implements Level {
     s.look.y -= this.stage === 'cutscene' ? 1.5 : 0.4;
     s.rate = 3;
     return s;
+  }
+
+  private botGo: Point = { x: 0, z: 0 };
+
+  /**
+   * Recorrido automático: con la armadura, alejarse de Saúl para probar a caminar.
+   * Con la honda, el primer tiro sale bajo a propósito (para probar el aviso de tiro errado) y el siguiente va
+   * a la frente.
+   */
+  bot(): BotHint | null {
+    const pl = this.ctx.player;
+    if (this.stage === 'armadura') {
+      const saul = this.npcs.find((n) => n.id === 'saul')!;
+      const dx = pl.x - saul.x, dz = pl.z - saul.z, d = Math.hypot(dx, dz) || 1;
+      this.botGo.x = pl.x + (dx / d) * 6;
+      this.botGo.z = pl.z + (dz / d) * 6;
+      return { go: this.botGo };
+    }
+    if (this.stage === 'aim') return { act: !this.sling.flying, prep: () => { this.sling.yaw = 0; this.sling.pitch = this.sling.solve() - (this.ammo === 5 ? 0.1 : 0); } };
+    return null;
   }
 
   debug() {
