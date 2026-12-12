@@ -91,7 +91,7 @@ h1, p { margin: 0; }
 .dlg { position: absolute; left: 50%; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%); width: min(680px, calc(100% - 24px)); padding: 14px 16px 12px;
   display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; cursor: pointer; }
 .portrait { grid-row: span 3; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.5rem;
-  color: #fff; border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+  color: #fff; border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); overflow: hidden; }
 .dlg-name { font-family: var(--font-display); font-size: 1.15rem; color: var(--gold); line-height: 1.1; }
 .dlg-text { font-size: 1.02rem; line-height: 1.45; min-height: 2.9em; }
 .dlg-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 0.78rem; color: var(--ink-dim); }
@@ -150,8 +150,10 @@ kbd { font: 700 0.78em var(--font-body); border: 1px solid rgba(255, 255, 255, 0
   .joy { width: 112px; height: 112px; }
   .knob { width: 48px; height: 48px; }
   .act { width: 80px; height: 80px; bottom: calc(24px + var(--safe-b)); }
-  .dlg { grid-template-columns: 1fr; }
-  .portrait { display: none; }
+  /* En el teléfono el retrato va chico junto al nombre, y el texto usa todo el ancho. */
+  .dlg { grid-template-columns: 34px 1fr; column-gap: 10px; align-items: center; }
+  .portrait { width: 34px; height: 34px; grid-row: auto; border-width: 1.5px; }
+  .dlg-text, .dlg-foot { grid-column: 1 / -1; }
   .quest { max-width: 70%; padding: 8px 12px; }
   .quest-text { font-size: 0.82rem; }
 }

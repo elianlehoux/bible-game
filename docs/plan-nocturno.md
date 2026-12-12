@@ -236,7 +236,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Mariposas en Belén.
   - Antorchas o brasas al anochecer si alguna escena es de noche.
   - Todo con pocas instancias y desactivable en gama baja.
-- [ ] **C9. Retratos del diálogo.**
+- [x] **C9. Retratos del diálogo.**
   - Hoy el retrato es la inicial.
   - Dibujar retratos simples en SVG o canvas, generados desde el mismo `Look` (color de túnica, piel, barba, casco, corona) para David, Isaí, Eliab, Saúl, Goliat, el narrador (un rollo) y los soldados.
   - Sin imágenes externas.
@@ -597,4 +597,12 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Para probarlo hay que poner la calidad en «Alta» (con el panel oculto, la automática baja a ahorro).
   - Con calidad alta, `autoplayAll` completa los 4 niveles y la consola no muestra errores.
   - Sigue: C9.
+- 2026-12-12 10:50 — C9 — Hecha.
+  - Retratos en SVG (`src/game/portrait.ts`) dibujados a partir del mismo `Look` de cada personaje: túnica, piel, pelo, barba, casco (de bronce con penacho en Goliat), plumas filisteas, corona, capa y coraza.
+  - El narrador tiene un rollo. Cada retrato se dibuja una sola vez y se guarda.
+  - Todos los que hablan en el episodio tienen retrato (`src/content/retratos.ts`).
+  - En teléfonos el retrato estaba oculto (`max-width: 560px`). Ahora va chico, de 34 px, junto al nombre, y el texto sigue usando todo el ancho.
+  - Revisados los 13 retratos en una lámina de prueba.
+  - Visto al pasar: en la etapa «saul» del nivel 4, los árboles del campamento tapan a David desde la cámara. Queda para C11.
+  - Sigue: C10.
 
