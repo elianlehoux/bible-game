@@ -4,6 +4,7 @@ import '@fontsource/figtree/700.css';
 import '@fontsource/marcellus/400.css';
 import './styles.css';
 import * as THREE from 'three';
+import { PerfMeter } from './util/perf';
 import { Game, savedLevel, episodeDone } from './game/game';
 import { NIVELES } from './levels';
 
@@ -116,14 +117,21 @@ function main(): void {
     (window as unknown as { __game: ReturnType<Game['debugApi']> }).__game = game.debugApi();
   }
 
+  const meter = new URLSearchParams(location.search).has('perf') ? new PerfMeter(renderer) : null;
+  const dbg = (window as unknown as { __game?: Record<string, unknown> }).__game;
+  if (meter && dbg) dbg.perf = meter.last;
+
   // Calidad adaptativa: si en los primeros segundos de juego va lento, baja la resolución.
   let perfT = 0, perfFrames = 0, perfDone = false;
-  let last = performance.now();
+  let last = performance.now(), lastMeter = last;
   const loop = (now: number) => {
     const rdt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    const t0 = meter ? performance.now() : 0;
     game.update(rdt * game.timeScale, rdt);
     renderer.render(game.scene, camera);
+    if (meter) meter.frame((now - lastMeter) / 1000, performance.now() - t0);
+    lastMeter = now;
     if (!perfDone && game.mode === 'play') {
       perfT += rdt;
       perfFrames++;

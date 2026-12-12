@@ -149,10 +149,10 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque B — Rendimiento (rama `claude/b-rendimiento`). Medir antes y después de cada cambio.
 
-- [ ] **B1. Medidor en pantalla con `?perf`.**
+- [x] **B1. Medidor en pantalla con `?perf`.**
   - Una cajita con fps (promedio de 1 s), ms por cuadro, `renderer.info.render.calls`, `triangles`, `memory.geometries/textures` y la proporción de píxeles actual.
   - Solo aparece con `?perf` y no crea objetos en cada cuadro: actualiza `textContent` cada 0,5 s.
-- [ ] **B2. Línea base.**
+- [x] **B2. Línea base.**
   - Crear `docs/rendimiento.md` con una tabla por nivel: draw calls, triángulos, geometrías, texturas, fps en el panel.
   - Anotar las vistas peores:
     - nivel 4 con todo el valle a la vista;
@@ -468,4 +468,13 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Comprobado en 375×812 y 360×640.
   - Caché del service worker: `honda-v11`.
   - Sigue: cerrar el bloque A (PR) y empezar B1.
+- 2026-12-12 00:10 — B1 — Medidor `?perf` hecho (`src/util/perf.ts`).
+  - Muestra fps, ms, draws, triángulos, geometrías, texturas y la proporción de píxeles.
+  - Con `?debug` también queda en `__game.perf`.
+- 2026-12-12 00:15 — B2 — Línea base en `docs/rendimiento.md`. Hallazgos:
+  - Apuntar con la honda llega a 491 draws.
+  - Las texturas crecen de un nivel a otro (7 → 17): probable fuga, para B6.
+  - Cada persona tiene 13–20 mallas y todas hacen sombra, incluso los ojos: para B3.
+  - Los fps no se pueden medir con el panel oculto.
+  - Sigue: B3.
 
