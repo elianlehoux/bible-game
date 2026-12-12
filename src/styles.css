@@ -50,6 +50,9 @@ h1, p { margin: 0; }
 /* Dos columnas parejas; cada botón mide al menos 44 px de alto para el dedo. */
 .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 26rem); }
 .levels button { font: 600 0.85rem/1.15 var(--font-body); color: var(--ink); background: rgba(255, 248, 235, 0.12); border: 1px solid rgba(255, 248, 235, 0.35); border-radius: 22px; padding: 6px 12px; min-height: 44px; cursor: pointer; text-wrap: balance; }
+/* Calidad gráfica: discreto, debajo de los niveles, pero del tamaño del dedo. */
+.quality { font: 600 0.8rem var(--font-body); color: var(--ink-dim); background: none; border: 0; min-height: 44px; padding: 0 14px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.quality:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 8px; }
 .levels button:disabled { opacity: 0.4; cursor: not-allowed; }
 .levels button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .card { background: linear-gradient(180deg, rgba(20, 16, 10, 0.25), rgba(20, 16, 10, 0.85)); }
@@ -154,3 +157,5 @@ kbd { font: 700 0.78em var(--font-body); border: 1px solid rgba(255, 255, 255, 0
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .area { transition: none; } }
+/* Medidor de rendimiento (?perf). */
+.perf { position: fixed; left: calc(8px + var(--safe-l)); bottom: calc(150px + var(--safe-b)); z-index: 20; margin: 0; padding: 6px 8px; border-radius: 6px; font: 600 11px/1.35 ui-monospace, monospace; color: #cfe; background: rgba(0, 0, 0, 0.6); pointer-events: none; white-space: pre; }

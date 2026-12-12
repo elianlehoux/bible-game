@@ -149,45 +149,45 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque B — Rendimiento (rama `claude/b-rendimiento`). Medir antes y después de cada cambio.
 
-- [ ] **B1. Medidor en pantalla con `?perf`.**
+- [x] **B1. Medidor en pantalla con `?perf`.**
   - Una cajita con fps (promedio de 1 s), ms por cuadro, `renderer.info.render.calls`, `triangles`, `memory.geometries/textures` y la proporción de píxeles actual.
   - Solo aparece con `?perf` y no crea objetos en cada cuadro: actualiza `textContent` cada 0,5 s.
-- [ ] **B2. Línea base.**
+- [x] **B2. Línea base.**
   - Crear `docs/rendimiento.md` con una tabla por nivel: draw calls, triángulos, geometrías, texturas, fps en el panel.
   - Anotar las vistas peores:
     - nivel 4 con todo el valle a la vista;
     - nivel 3 en el mirador;
     - nivel 1 en la pelea.
   - Registrar el tamaño del bundle: hoy 663 kB, 176 kB con gzip.
-- [ ] **B3. Personajes.**
+- [x] **B3. Personajes.**
   - `src/actors/person.ts` crea unas 31 piezas `new THREE.*` por persona.
   - Compartir las geometrías entre personas (caché por forma y tamaño) y los materiales con `mat()`.
   - Evaluar unir las piezas rígidas del torso en una sola geometría por persona (`mergeGeometries`) y dejar sueltas solo las articulaciones animadas.
   - Medir draw calls antes y después en el nivel 4, que tiene 12 personas o más.
-- [ ] **B4. Sombras.**
+- [x] **B4. Sombras.**
   - Revisar `src/world/sky.ts`: mapa de 2048, o 1024 en gama baja.
   - Ajustar la cámara de sombra para que siga a David con un encuadre justo.
   - Hacer que los objetos estáticos lejanos no proyecten sombra (`castShadow` solo cerca).
   - Evaluar `shadowMap.autoUpdate = false` con actualización cada 2 cuadros en gama baja.
   - Comparar capturas: que no se vea peor.
-- [ ] **B5. Objetos nuevos por cuadro.**
+- [x] **B5. Objetos nuevos por cuadro.**
   - Buscar `new THREE.Vector3`, `.clone()`, closures y arrays creados dentro de `update()` o `step()`:
     - `sling.ts` tiene 12 apariciones, revisar los `clone()` de `finish`;
     - niveles 1 y 4;
     - `game.ts`.
   - Pasar a vectores reutilizables. `Array.filter/map` en `targets()` y `colliders()` también crea objetos en cada cuadro: usar listas reutilizadas.
-- [ ] **B6. Liberar memoria al cambiar de nivel.**
+- [x] **B6. Liberar memoria al cambiar de nivel.**
   - Comprobar con `renderer.info.memory` que al pasar 1→2→3→4→1 la cantidad de geometrías y texturas no crece.
   - Si crece, recorrer la escena vieja con `dispose()` de geometrías, materiales que no sean de `mat()` y texturas, y vaciar las cachés por nivel.
-- [ ] **B7. Bundle y carga.**
+- [x] **B7. Bundle y carga.**
   - Cargar cada nivel con `import()` dinámico (`create` asíncrono o un cargador en `game.ts`), para que el primer cuadro cargue menos.
   - Revisar que el service worker siga precargando todo (modo sin conexión).
   - Medir el tiempo hasta la pantalla de título en `npm run preview` con la red limitada (DevTools no está disponible: usar `performance.now()` en `main.ts` y escribirlo en la consola con `?perf`).
-- [ ] **B8. Calidad adaptable.**
+- [x] **B8. Calidad adaptable.**
   - Hoy `lowEnd` mira el tamaño de pantalla y los núcleos, y baja la proporción de píxeles si el promedio cae de 40 fps.
   - Agregar un segundo escalón: menos pasto (`grass` n × 0,6), sombras a 1024 y niebla más cercana.
   - Agregar una opción en la pantalla de título: "Calidad: automática / alta / ahorro", guardada en `localStorage`.
-- [ ] **B9. Cerrar el bloque.** Repetir las mediciones de B2 en `docs/rendimiento.md` (antes y después) y correr el recorrido automático de A2 en los 4 niveles.
+- [x] **B9. Cerrar el bloque.** Repetir las mediciones de B2 en `docs/rendimiento.md` (antes y después) y correr el recorrido automático de A2 en los 4 niveles.
 
 ### Bloque C — Gráficos (rama `claude/c-graficos`). Después de cada tarea, mirar `?perf`: no perder más de 10 % de fps.
 
@@ -468,4 +468,59 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Comprobado en 375×812 y 360×640.
   - Caché del service worker: `honda-v11`.
   - Sigue: cerrar el bloque A (PR) y empezar B1.
+- 2026-12-12 00:10 — B1 — Medidor `?perf` hecho (`src/util/perf.ts`).
+  - Muestra fps, ms, draws, triángulos, geometrías, texturas y la proporción de píxeles.
+  - Con `?debug` también queda en `__game.perf`.
+- 2026-12-12 00:15 — B2 — Línea base en `docs/rendimiento.md`. Hallazgos:
+  - Apuntar con la honda llega a 491 draws.
+  - Las texturas crecen de un nivel a otro (7 → 17): probable fuga, para B6.
+  - Cada persona tiene 13–20 mallas y todas hacen sombra, incluso los ojos: para B3.
+  - Los fps no se pueden medir con el panel oculto.
+  - Sigue: B3.
+- 2026-12-12 00:40 — B3 y B6 — Hechas. Las cifras de antes y después están en `docs/rendimiento.md`.
+  - B3: las partes de cada persona van fusionadas. Al apuntar, los draw calls bajan de 491 a 233; con el gigante a la vista, de 261 a 142.
+  - B6: se liberan las texturas y el mapa de sombras al cambiar de nivel. Las texturas ya no crecen (quedan en 3–4).
+  - Comprobado:
+    - las capturas de David y de Goliat se ven igual que antes;
+    - `autoplayAll` completa los 4 niveles sin avisos.
+  - Sigue: B4 (sombras: que solo hagan sombra las cosas grandes y cercanas).
+- 2026-12-12 02:25 — B4 — Hecha.
+  - Personajes lejanos sin sombra, y casas, tiendas, ovejas, fogata y bagaje fusionados (`bake`).
+  - Draw calls: el pastor 187 → 68, la pelea 180 → 104, apuntando 174 → 133, el gigante 87 → 58. Tabla en `docs/rendimiento.md`.
+  - Capturas de David, las ovejas, el redil y las tiendas: se ven igual.
+  - `autoplayAll` completa los 4 niveles.
+  - Al volver, el servidor de desarrollo estaba caído y hubo que reiniciarlo con preview_start "web".
+  - Sigue: B5.
+- 2026-12-12 02:50 — B5 — Hecha.
+  - `targets()` y `colliders()` de los niveles 1, 2 y 4 rellenan listas reutilizadas (`src/util/pool.ts`, `Reuse`) en vez de crear objetos en cada cuadro.
+  - `resolve` ya no concatena los cientos de obstáculos del mundo con los del nivel en cada cuadro.
+  - `penned()` y `got()` cuentan sin `filter`.
+  - Los ids de las piedras se arman una sola vez.
+  - Game guarda una copia del objetivo al alcance, porque los objetos de `targets()` se reutilizan.
+  - Quedan sin tocar, por chicos y fuera del camino caliente:
+    - los `clone()` de `sling.finish`, que corren una vez por tiro;
+    - las tuplas de `resolve`/`clamp`.
+  - `autoplayAll` completa los 4 niveles sin avisos.
+  - Sigue: B7.
+- 2026-12-12 03:10 — B7 — Hecha.
+  - three.js va en un archivo aparte: 139 kB con gzip, y el juego 43 kB con gzip.
+  - La carga de niveles con `import()` queda descartada por ahora; el motivo está en `docs/rendimiento.md`.
+  - Con `?perf` se anota el tiempo hasta el primer cuadro.
+  - Arreglo: en la worktree, el servidor de desarrollo rechazaba las fuentes (403). Las capturas anteriores de esta noche usaban la letra de reemplazo.
+  - Sigue: B8.
+- 2026-12-12 03:35 — B8 — Hecha.
+  - En el título hay un botón «Calidad: Automática / Alta / Ahorro» (`src/game/quality.ts`). Se guarda en `localStorage` y se aplica recargando.
+  - En automática, la calidad baja en dos escalones:
+    1. si va a menos de 40 fps, baja la proporción de píxeles a 1;
+    2. si 4 s después sigue lento, `game.lowEnd = true` y los niveles siguientes salen con menos pasto y la sombra en 1024.
+  - La niebla no se acercó: no ahorra nada si no se acorta también el plano lejano de la cámara, y eso cambiaría lo que se ve del valle.
+  - Comprobado: el botón mide 44 px, entra en 360×640 y rota las tres opciones (Alta deja la proporción de píxeles en 2, Ahorro en 1).
+  - Ojo: con el panel oculto los fps salen en 1, así que la calidad automática se pone en ahorro durante las pruebas. No afecta los draw calls, pero sí la cantidad de pasto.
+- 2026-12-12 03:45 — B9 — Bloque B cerrado.
+  - Draw calls entre −44 % y −78 % según la vista; apuntando con la honda, de 491 a 134.
+  - Las texturas ya no se acumulan.
+  - El recorrido automático completa los 4 niveles con los tiempos de siempre.
+  - Caché del service worker: `honda-v12`.
+  - PR del bloque B, apilado sobre el del bloque A (#6).
+  - Sigue: bloque C (rama `claude/c-graficos`), empezando por C1.
 

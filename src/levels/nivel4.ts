@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { H, type Point, type World } from '../world/ground';
+import { H, type Point, type World, type Collider } from '../world/ground';
 import { mx, eastOfBed, BED_HALF } from '../world/valle/terreno';
 import { START, START_YAW, GOLIAT_POS, ESCUDERO_OFFSET, ENGAGE_R, AIM_DIST, STONE_SPOTS, BAGAJE } from '../world/valle/layout';
 import { createValle } from '../world/valle';
@@ -11,6 +11,7 @@ import { softDot } from '../util/materials';
 import { Fx } from '../game/fx';
 import { Later } from '../util/later';
 import { Sling, type MissReason } from '../game/sling';
+import { Reuse } from '../util/pool';
 import type { BotHint, Level, LevelCtx, LevelDef, Target, CamShot } from './types';
 
 type Stage = 'bagaje' | 'hermanos' | 'desafio' | 'preguntar' | 'otro' | 'saul' | 'armadura' | 'quitar' | 'piedras' | 'gigante' | 'approach' | 'aim' | 'cutscene' | 'fin';
@@ -20,6 +21,8 @@ interface Npc { id: NpcId; name: string; x: number; z: number; tx: number; tz: n
 interface StoneObj { grp: THREE.Group; st: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; glow: THREE.Sprite; x: number; z: number }
 
 const GOLIAT_SCALE = GOLIAT.scale ?? 1;
+/** Ids de las piedras del arroyo, armados una sola vez. */
+const STONE_IDS = STONE_SPOTS.map((_, i) => `piedra-${i}`);
 /** Con quién hay que hablar en cada etapa (lo señala la flecha guía). */
 const GUIA: Partial<Record<Stage, NpcId>> = { bagaje: 'guarda', hermanos: 'eliab', preguntar: 'sold1', otro: 'sold2', saul: 'saul' };
 /** Goliat espera entre las filas filisteas hasta que sale a desafiar (1 S 17:23). */
@@ -60,6 +63,8 @@ class Valle implements Level {
   private sling: Sling;
   private head = new THREE.Vector3();
   private shot: CamShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), rate: 3 };
+  private cols = new Reuse<Collider>(() => ({ x: 0, z: 0, r: 0 }));
+  private tgts = new Reuse<Target>(() => ({ id: '', name: '', verb: '', x: 0, z: 0 }));
 
   constructor(private ctx: LevelCtx) {
     this.world = createValle(ctx.lowEnd);
@@ -323,19 +328,28 @@ class Valle implements Level {
     animatePerson(this.goliat, gWalk ? 0.6 : 0, dt, T);
   }
 
-  colliders() {
-    const dyn = this.npcs.filter((n) => !n.flee).map((n) => ({ x: n.x, z: n.z, r: 0.7 }));
-    dyn.push({ x: this.gpos.x, z: this.gpos.z, r: 1.4 });
-    if (!this.escudero.flee) dyn.push({ x: this.escudero.x, z: this.escudero.z, r: 0.9 });
-    return dyn;
+  colliders(): Collider[] {
+    const out = this.cols.begin();
+    for (const n of this.npcs) if (!n.flee) this.col(n.x, n.z, 0.7);
+    this.col(this.gpos.x, this.gpos.z, 1.4);
+    if (!this.escudero.flee) this.col(this.escudero.x, this.escudero.z, 0.9);
+    return out;
   }
+  private col(x: number, z: number, r: number): void { const c = this.cols.next(); c.x = x; c.z = z; c.r = r; }
 
   targets(): Target[] {
-    const out: Target[] = [];
-    for (const n of this.npcs) if (!n.flee && this.stage !== 'fin') out.push({ id: n.id, name: n.name, verb: 'Hablar', x: n.x, z: n.z });
-    this.stones.forEach((s, i) => { if (s.grp.visible) out.push({ id: `piedra-${i}`, name: 'Piedra lisa', verb: 'Recoger', x: s.x, z: s.z, y: 0.9, r: 1.7 }); });
-    if (!this.after('gigante') && this.after('desafio')) out.push({ id: 'goliat', name: 'Goliat', verb: this.stage === 'gigante' ? 'Enfrentar' : 'Hablar', x: this.gpos.x, z: this.gpos.z, y: 4.6, r: 8.5 });
+    const out = this.tgts.begin();
+    for (const n of this.npcs) if (!n.flee && this.stage !== 'fin') this.tgt(n.id, n.name, 'Hablar', n.x, n.z);
+    for (let i = 0; i < this.stones.length; i++) {
+      const s = this.stones[i];
+      if (s.grp.visible) this.tgt(STONE_IDS[i], 'Piedra lisa', 'Recoger', s.x, s.z, 0.9, 1.7);
+    }
+    if (!this.after('gigante') && this.after('desafio')) this.tgt('goliat', 'Goliat', this.stage === 'gigante' ? 'Enfrentar' : 'Hablar', this.gpos.x, this.gpos.z, 4.6, 8.5);
     return out;
+  }
+  private tgt(id: string, name: string, verb: string, x: number, z: number, y?: number, r?: number): void {
+    const t = this.tgts.next();
+    t.id = id; t.name = name; t.verb = verb; t.x = x; t.z = z; t.y = y; t.r = r;
   }
 
   /** Con quién hablar en cada momento, las piedras del arroyo y por último Goliat. */

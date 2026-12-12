@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { H, setGround, disposeScene, type Collider } from '../world/ground';
-import { createPerson, animatePerson, removePerson, type Person, type Look } from '../actors/person';
+import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, type Person, type Look } from '../actors/person';
 import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
@@ -18,6 +18,7 @@ const CAM_PITCH0 = 0.42, CAM_PITCH_MIN = -0.3, CAM_PITCH_MAX = 1.05, CAM_DIST = 
 /** Después de mover la cámara a mano, espera esto antes de volver a seguir a David. */
 const MANUAL_HOLD = 1.2;
 const WALK_SPEED = 6.4;
+const NO_COLLIDERS: Collider[] = [];
 /** Ventaja (en metros) del objetivo que señala la flecha guía al elegir con quién hablar. */
 const GUIDE_BONUS = 1.6;
 const SAVE_KEY = 'honda.nivel';
@@ -56,11 +57,19 @@ export class Game {
   private levelDrag = false;
   private manualHold = 0;
   private near: Target | null = null;
+  /**
+   * Copia propia del objetivo al alcance: los niveles reutilizan sus objetos de `targets()` en cada cuadro, así
+   * que guardar la referencia de uno podría terminar apuntando a otro.
+   */
+  private nearCopy: Target = { id: '', name: '', verb: '', x: 0, z: 0 };
   private slowT = 0;
   private shakeT = 0;
   private T = 0;
   /** Durante el recorrido automático de prueba, el ciclo normal no avanza el juego. */
   private auto = false;
+  private colLists: Collider[][] = [NO_COLLIDERS, NO_COLLIDERS];
+  /** Cuenta regresiva para revisar qué personajes hacen sombra (no hace falta en cada cuadro). */
+  private lodT = 0;
 
   readonly music = new Music();
   private hud = new Hud();
@@ -70,7 +79,7 @@ export class Game {
   private look = new THREE.Vector3();
   private tmp = new THREE.Vector3();
 
-  constructor(private camera: THREE.PerspectiveCamera, private stage: HTMLElement, lowEnd: boolean) {
+  constructor(private camera: THREE.PerspectiveCamera, private stage: HTMLElement, public lowEnd: boolean) {
     this.input = new Input(stage, document.getElementById('joy')!, document.getElementById('knob')!, document.getElementById('act')!);
     this.input.onAction = () => this.action();
     this.input.onTap = () => { if (this.dialog.open) this.dialog.advance(); };
@@ -129,7 +138,9 @@ export class Game {
       teleport: (x, z, yaw) => { this.pl.x = x; this.pl.z = z; if (yaw !== undefined) this.pl.yaw = yaw; },
     };
     this.ctx = {
-      hud: this.hud, dialog: this.dialog, player, camera, lowEnd,
+      hud: this.hud, dialog: this.dialog, player, camera,
+      // Se lee al crear cada nivel: si la calidad automática baja a "ahorro", el próximo nivel ya sale más liviano.
+      get lowEnd() { return game.lowEnd; },
       get T() { return game.T; },
       quest: (text, progress) => this.hud.setQuest(text, progress ?? null),
       complete: () => this.complete(),
@@ -149,7 +160,7 @@ export class Game {
 
   /** Construye el nivel n (sin empezarlo). En la pantalla de título se ve de fondo. */
   load(n: number): void {
-    if (this.level) disposeScene(this.scene);
+    if (this.level) { forgetPeople(); disposeScene(this.scene); }
     this.def = NIVELES[n - 1];
     this.dialog.close();
     this.hud.hideAll();
@@ -245,17 +256,17 @@ export class Game {
     this.updateCamera(rdt);
   }
 
-  private colliders(): Collider[] {
-    const extra = this.level.colliders?.();
-    return extra ? this.level.world.colliders.concat(extra) : this.level.world.colliders;
-  }
-
+  /** Empuja (x, z) fuera de los obstáculos del mundo y de los del nivel (sin juntarlos en una lista nueva). */
   private resolve(x: number, z: number, r: number): [number, number] {
-    const all = this.colliders();
+    const lists = this.colLists;
+    lists[0] = this.level.world.colliders;
+    lists[1] = this.level.colliders?.() ?? NO_COLLIDERS;
     for (let it = 0; it < 2; it++) {
-      for (const c of all) {
-        const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
-        if (d < m && d > 1e-4) { x = c.x + (dx / d) * m; z = c.z + (dz / d) * m; }
+      for (const all of lists) {
+        for (const c of all) {
+          const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
+          if (d < m && d > 1e-4) { x = c.x + (dx / d) * m; z = c.z + (dz / d) * m; }
+        }
       }
     }
     return this.level.world.clamp(x, z);
@@ -334,7 +345,8 @@ export class Game {
     if (this.mode !== 'play') { this.hud.action(null); this.hud.joystick(false); this.hud.hidePrompt(); this.hud.hideGuide(); return; }
     const open = this.dialog.open;
     const own = open ? null : this.level.action?.() ?? null;
-    this.near = !open && !own ? this.findNear() : null;
+    const found = !open && !own ? this.findNear() : null;
+    this.near = found ? Object.assign(this.nearCopy, found) : null;
     this.hud.action(open ? 'Seguir' : own ? own.label : this.near ? this.near.verb : null);
     this.hud.joystick(!open && (this.level.canMove?.() ?? true));
 
@@ -419,6 +431,7 @@ export class Game {
     }
     this.camera.lookAt(this.look);
     this.level.world.sun.place(this.pl.x, this.pl.z);
+    if ((this.lodT -= rdt) <= 0) { this.lodT = 0.25; shadowLod(this.pl.x, this.pl.z); }
   }
 
   // ---------- Pruebas ----------
@@ -488,6 +501,8 @@ export class Game {
       },
       skipDialog: () => { for (let i = 0; i < 40 && self.dialog.open; i++) self.dialog.advance(), self.dialog.advance(); },
       level$: () => self.level,
+      /** La escena, para inspeccionarla desde la consola. */
+      scene: () => self.scene,
       get music() { return self.music.state; },
       /** Avanza el juego s segundos en pasos de 1/30 (sirve con la pestaña oculta). */
       step: (s: number) => { for (let i = 0; i < s * 30; i++) self.tick((1 / 30) * self.timeScale, 1 / 30); },

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bake } from '../util/merge';
 import { vnoise, smooth, clamp, rand } from '../util/math';
 import { createTerrainMesh, createWaterMesh, setGround, type Collider, type World } from './ground';
 import { createSky, AMANECER } from './sky';
@@ -109,6 +110,7 @@ export function createCamino(lowEnd: boolean): Camino {
   const salida = new THREE.Group();
   salida.position.set(px(Z_START + 2) - 3.4, heightCamino(px(Z_START + 2) - 3.4, Z_START + 2), Z_START + 2);
   for (let i = 0; i < 4; i++) salida.add(mesh(new THREE.DodecahedronGeometry(0.45 - i * 0.08, 0), mat('#cfc3a7'), 0, 0.3 + i * 0.55, 0));
+  bake(salida);
   scene.add(salida);
   const pueblo: [number, number, number, number, number][] = [
     [-7, 16, 0.2, 4.2, 3.4], [6, 18, -0.3, 3.6, 3.2], [-12, 22, 0.5, 4.6, 3.6], [1, 25, 0.1, 5, 3.6],
