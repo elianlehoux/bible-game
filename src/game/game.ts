@@ -3,13 +3,13 @@ import { H, setGround, disposeScene, type Collider } from '../world/ground';
 import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, setFocus, type Person, type Look } from '../actors/person';
 import { canopyCull, forgetCanopies, setWind } from '../world/kit';
 import { setWalker } from '../world/ambient';
-import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
 import { Dialog } from './dialog';
 import { Input } from './input';
-import { Music, type Mood } from './music';
-import { NIVELES } from '../levels';
+import { Music } from './music';
+import { EPISODIOS, type Episodio } from '../levels';
+import { saveLevel } from './save';
 import { runAutoplay, runAutoplayAll, type AutoHost, type AutoOptions } from './autoplay';
 import type { Level, LevelCtx, LevelDef, PlayerApi, Target } from '../levels/types';
 
@@ -23,27 +23,13 @@ const WALK_SPEED = 6.4;
 const NO_COLLIDERS: Collider[] = [];
 /** Ventaja (en metros) del objetivo que señala la flecha guía al elegir con quién hablar. */
 const GUIDE_BONUS = 1.6;
-const SAVE_KEY = 'honda.nivel';
-/** Clima de la música al empezar cada nivel. */
-const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 4: 'camino' };
-
-/** Nivel más alto desbloqueado (se guarda en el navegador). */
-export function savedLevel(): number {
-  try { return clamp(Number(localStorage.getItem(SAVE_KEY)) || 1, 1, NIVELES.length); } catch { return 1; }
-}
-/** El episodio ya se terminó al menos una vez. */
-export function episodeDone(): boolean {
-  try { return Number(localStorage.getItem(SAVE_KEY)) > NIVELES.length; } catch { return false; }
-}
-function saveLevel(n: number): void {
-  try { if (n > savedLevel()) localStorage.setItem(SAVE_KEY, String(n)); } catch { /* sin almacenamiento */ }
-}
-
 /**
  * El juego: maneja el jugador, la cámara, la interfaz y el paso de un nivel al siguiente.
  * Lo propio de cada nivel (mapa, personajes, misiones) vive en src/levels/.
  */
 export class Game {
+  /** Episodio en juego. */
+  ep: Episodio = EPISODIOS[0];
   mode: Mode = 'title';
   scene = new THREE.Scene();
   private def!: LevelDef;
@@ -107,20 +93,7 @@ export class Game {
         if (this.levelDrag) { this.levelDrag = false; if (!this.dialog.open) this.level.drag?.end(cancelled); }
       },
     };
-    // El repaso del episodio: título y referencia de cada nivel con una línea de lo que pasó.
-    const recap = document.getElementById('endRecap')!;
-    NIVELES.forEach((def, i) => {
-      const li = document.createElement('li'), b = document.createElement('b'), span = document.createElement('span'), small = document.createElement('small');
-      b.textContent = def.titulo;
-      span.textContent = FINAL.recorrido[i]?.texto ?? '';
-      small.textContent = ` ${FINAL.recorrido[i]?.ref ?? def.ref}`;
-      span.append(small);
-      li.style.animationDelay = `${0.4 + i * 0.35}s`;
-      li.append(b, span);
-      recap.append(li);
-    });
-    (document.getElementById('endQuote') as HTMLElement).textContent = FINAL.cita;
-    (document.getElementById('endNote') as HTMLElement).textContent = FINAL.nota;
+    this.fillEnd();
 
     const game = this;
     const player: PlayerApi = {
@@ -163,11 +136,38 @@ export class Game {
 
   // ---------- Niveles ----------
 
+  /** Cambia de episodio (desde el título). No carga ningún nivel. */
+  setEpisode(ep: Episodio): void {
+    if (ep === this.ep) return;
+    this.ep = ep;
+    this.def = undefined as unknown as LevelDef;
+    this.fillEnd();
+  }
+
+  /** La pantalla final del episodio: título y referencia de cada nivel con una línea de lo que pasó, y la cita. */
+  private fillEnd(): void {
+    const recap = document.getElementById('endRecap')!, f = this.ep.final;
+    document.getElementById('endTitle')!.textContent = this.ep.titulo;
+    recap.replaceChildren();
+    this.ep.niveles.forEach((def, i) => {
+      const li = document.createElement('li'), b = document.createElement('b'), span = document.createElement('span'), small = document.createElement('small');
+      b.textContent = def.titulo;
+      span.textContent = f.recorrido[i]?.texto ?? '';
+      small.textContent = ` ${f.recorrido[i]?.ref ?? def.ref}`;
+      span.append(small);
+      li.style.animationDelay = `${0.4 + i * 0.35}s`;
+      li.append(b, span);
+      recap.append(li);
+    });
+    (document.getElementById('endQuote') as HTMLElement).textContent = f.cita;
+    (document.getElementById('endNote') as HTMLElement).textContent = f.nota;
+  }
+
   /** Construye el nivel n (sin empezarlo). En la pantalla de título se ve de fondo. */
   load(n: number): void {
     this.music.honda(false);
     if (this.level) { forgetPeople(); forgetCanopies(); disposeScene(this.scene); }
-    this.def = NIVELES[n - 1];
+    this.def = this.ep.niveles[n - 1];
     this.dialog.close();
     this.hud.hideAll();
     this.level = this.def.create(this.ctx);
@@ -188,13 +188,13 @@ export class Game {
     this.mode = 'card';
     this.input.active = false;
     this.hud.hideAll();
-    this.hud.card(this.def, NIVELES.length, () => this.startLevel());
+    this.hud.card(this.def, this.ep.niveles.length, () => this.startLevel());
   }
 
   private complete(): void {
     const n = this.def.n;
-    saveLevel(n + 1);
-    if (n >= NIVELES.length) {
+    saveLevel(this.ep, n + 1);
+    if (n >= this.ep.niveles.length) {
       this.mode = 'end';
       this.input.active = false;
       this.hud.hideAll();
@@ -206,16 +206,16 @@ export class Game {
       return;
     }
     // Sin menú entre niveles: una pantalla con el texto que los une y sigue solo.
-    const next = NIVELES[n];
+    const next = this.ep.niveles[n];
     this.mode = 'card';
     this.input.active = false;
     this.hud.hideAll();
-    this.hud.chapter(next, NIVELES.length, () => this.load(next.n), () => this.startLevel());
+    this.hud.chapter(next, this.ep.niveles.length, () => this.load(next.n), () => this.startLevel());
   }
 
   /** Empieza el nivel cargado. */
   private startLevel(): void {
-    this.music.setMood(LEVEL_MOOD[this.def.n] ?? 'campo');
+    this.music.setMood(this.ep.climas[this.def.n - 1] ?? 'campo');
     this.mode = 'play';
     this.input.active = true;
     this.hud.showQuest(true);
@@ -524,7 +524,7 @@ export class Game {
     this.mode = 'play';
     this.input.active = true;
     this.hud.showQuest(true);
-    this.music.setMood(LEVEL_MOOD[n] ?? 'campo');
+    this.music.setMood(this.ep.climas[n - 1] ?? 'campo');
     this.level.begin();
   }
 
@@ -572,7 +572,7 @@ export class Game {
       },
       /** Juega solo el episodio entero, con las pantallas entre niveles. */
       autoplayAll: async (o?: AutoOptions) => {
-        const rs = await runAutoplayAll(self.autoHost(), NIVELES.length, o);
+        const rs = await runAutoplayAll(self.autoHost(), self.ep.niveles.length, o);
         console.table(rs.map((r) => ({ nivel: r.nivel, ok: r.ok, motivo: r.motivo, total: r.total, trabas: r.trabas })));
         return rs;
       },

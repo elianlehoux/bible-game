@@ -307,7 +307,7 @@ El proceso para cada episodio es obligatorio y en este orden:
 
 Cada nivel nuevo tiene que estar al nivel de detalle de los 4 actuales después de sus revisiones: guía, misión al día, tomas de cámara propias en las escenas, tiempos medidos y cierre que encadena.
 
-- [ ] **F0. Episodios en la arquitectura** (rama `claude/f0-episodios`).
+- [x] **F0. Episodios en la arquitectura** (rama `claude/f0-episodios`).
   - Hoy `NIVELES` es la lista de un solo episodio.
   - Crear `EPISODIOS: { id, titulo, ref, niveles: LevelDef[], final }[]` en `src/levels/index.ts`.
   - Mover `FINAL` de `comun.ts` dentro del episodio 1.
@@ -665,4 +665,14 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Las dos líneas del plan («cuarenta días» y lo que Goliat lleva entre los hombros) se revisaron y no hubo que cambiar nada. La primera está bien citada; lo segundo es una omisión del modelo que no contradice ninguna versión.
   - Para el usuario: decidir si se deja «Esa noche, ninguna oveja se perdió» (cierre del nivel 1, sin referencia) y si se suma 17:47 al diálogo final.
   - Caché del service worker: `honda-v15`.
+- 2026-12-12 13:20 — F0 — Hecha (rama `claude/f0-episodios`, apilada sobre `claude/e-textos`).
+  - Archivos:
+    - `EPISODIOS` en `src/levels/index.ts`, con los tipos `Episodio` y `Final`;
+    - los datos del episodio 1 (título, referencia, descripción, climas de la música por nivel y la pantalla final, que antes era `FINAL` en `comun.ts`) en `src/content/episodio1.ts`;
+    - el guardado en `src/game/save.ts`.
+  - Guardado por episodio en `honda.<id>.nivel`. Lo que había en `honda.nivel` pasa solo al episodio «honda» y la clave vieja queda sin tocar. Probado con tres guardados: partida a medias en 3 («Seguir: nivel 3»), partida nueva («Jugar») y episodio terminado («Jugar de nuevo»).
+  - Título: lista de episodios (oculta mientras haya uno solo), y la referencia, la descripción y los niveles los toma del episodio elegido (`honda.episodio`). La pantalla final lee el título, el repaso y la cita del episodio.
+  - A2: `autoplayAll` completa el episodio 1 (73/21/50/36 s) y la pantalla final es igual que antes.
+  - ADR-0002 «Nombre de la colección», en estado **propuesto**: no se decide.
+  - `CLAUDE.md` actualizado (dónde se suma un nivel nuevo). Caché del service worker: `honda-v16`.
 
