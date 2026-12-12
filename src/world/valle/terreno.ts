@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { vnoise, smooth, distPaths } from '../../util/math';
-import { createTerrainMesh, createWaterMesh, type Water } from '../ground';
+import { SUN } from '../sky';
+import { createTerrainMesh, createWaterMesh, softEdge, patches, type Water } from '../ground';
 
 // El valle corre a lo largo del eje Z (de este a oeste, ver layout.ts). En el medio hay un llano
 // ancho con campos de grano y el lecho del arroyo: piedras y grava, con un hilo de agua en el
@@ -60,10 +61,10 @@ export function createTerrain(scene: THREE.Scene): void {
   createTerrainMesh(scene, {
     width: 260, depth: 200, height: heightValle,
     color(c, cx, cy, cz, slope, r) {
-      const sx = Math.abs(cx - mx(cz));
+      const sx = Math.abs(cx - mx(cz)), dp = distPath(cx, cz);
       if (sx < WATER_HALF + 0.6 && cy < WATER_Y + 0.25) c.copy(PAL.wet);
       else if (sx < BED_HALF + 0.3) c.copy(r < 0.5 ? PAL.gravel : PAL.gravelB);
-      else if (distPath(cx, cz) < 1.5 && cy < 10) c.copy(PAL.path);
+      else if (dp < 1.5 && cy < 10) c.copy(PAL.path);
       else if (slope > 0.4 || cy > 11 + r * 2) c.copy(r < 0.5 ? PAL.rock : PAL.rockD);
       else if (Math.abs(cx) < 12 && Math.abs(cz) < 34 && sx > BED_HALF + 1.5 && vnoise(cx * 0.06 + 3, cz * 0.045 - 7) > 0.52) {
         // Campos de cebada y trigo en el llano. Es tiempo de cosecha: David trae grano tostado (1 S 17:17).
@@ -71,6 +72,9 @@ export function createTerrain(scene: THREE.Scene): void {
       } else {
         c.lerpColors(PAL.grassA, PAL.grassB, vnoise(cx * 0.09, cz * 0.09));
         c.lerp(PAL.dry, smooth(1.5, 9, cy) * 0.8);
+        patches(c, cx, cz, PAL.rock, PAL.path, vnoise);
+        softEdge(c, PAL.gravelB, sx, BED_HALF + 0.3, 1.6, r);
+        if (cy < 10) softEdge(c, PAL.path, dp, 1.5, 1.1, r);
       }
     },
   });
@@ -82,5 +86,5 @@ export function createWater(scene: THREE.Scene): Water {
   g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + mx(p.getZ(i)));
-  return createWaterMesh(scene, g, WATER_Y);
+  return createWaterMesh(scene, g, WATER_Y, { sun: SUN, across: 'u', length: 200 });
 }

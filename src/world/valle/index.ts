@@ -3,7 +3,8 @@ import { mx, distPath, BED_HALF, heightValle, inWater, createTerrain, createWate
 import { TENTS, FIRE, START, GOLIAT_POS, TEREBINTO, BAGAJE, BOUNDS } from './layout';
 import { setGround, clampEllipse, type Collider, type World } from '../ground';
 import { createSky } from '../sky';
-import { Flags, tents, fire, trees, rocks, grass, scatter, baggage, type Spot } from '../kit';
+import { createAmbient } from '../ambient';
+import { Flags, tents, fire, trees, rocks, grass, scatter, baggage, broom, type Spot } from '../kit';
 import { mat } from '../../util/materials';
 import { rand } from '../../util/math';
 
@@ -45,6 +46,11 @@ export function createValle(lowEnd: boolean): World {
   }
   rocks(scene, rockList, colliders);
 
+  // Retamas en las laderas y al borde del llano.
+  const rt = scatter(lowEnd ? 24 : 40, 900, () => [(rand() * 2 - 1) * 60, (rand() * 2 - 1) * 46], (x, z) => okSpot(x, z, 1) && Math.abs(x) > 9, 2.5);
+  for (const b of rt) b.s = 0.6 + rand() * 0.5;
+  broom(scene, rt);
+
   // Cantos rodados en el lecho del arroyo: el agua los fue alisando (de ahí sale la honda de David).
   const PB = lowEnd ? 260 : 420;
   const pebbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), mat('#ffffff', { roughness: 0.85 }), PB);
@@ -64,10 +70,11 @@ export function createValle(lowEnd: boolean): World {
 
   grass(scene, lowEnd ? 900 : 1500, { cx: 0, cz: 0, rx: 52, rz: 42 }, (x, z, y) => Math.abs(x - mx(z)) >= BED_HALF + 0.6 && distPath(x, z) >= 1.4 && y <= 9);
 
+  const amb = createAmbient(scene, lowEnd, { fires: [FIRE], birds: { x: 0, z: 0 } });
   return {
     scene, height: heightValle, colliders, sun,
     clamp: (x, z) => clampEllipse(x, z, BOUNDS.rx, BOUNDS.rz),
     speedAt: (x, z) => (inWater(x, z) ? 0.55 : 1),
-    update(t) { flags.update(t); fireAnim(t); water.update(t); },
+    update(t) { flags.update(t); fireAnim(t); water.update(t); amb.update(t); },
   };
 }

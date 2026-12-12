@@ -562,7 +562,22 @@ class Pastor implements Level {
         break;
     }
     animateLion(L, speed, dt, this.ctx.T);
+    this.trail(speed);
   }
+
+  /** Huellas y polvo del león a la carrera: una huella cada 0,9 m, alternando el lado. */
+  private trail(speed: number): void {
+    const p = this.lion.g.position, dx = p.x - this.trailX, dz = p.z - this.trailZ;
+    if (speed < 0.5 || !this.lion.g.visible) { this.trailX = p.x; this.trailZ = p.z; return; }
+    if (dx * dx + dz * dz < 0.81) return;
+    this.trailX = p.x; this.trailZ = p.z;
+    const yaw = this.lion.g.rotation.y, side = (this.trailSide = -this.trailSide) * 0.28;
+    this.fx.print(p.x + Math.cos(yaw) * side, p.z - Math.sin(yaw) * side, yaw);
+    if (!this.ctx.lowEnd) this.fx.kick(p.x - Math.sin(yaw) * 0.9, p.z - Math.cos(yaw) * 0.9);
+  }
+  private trailX = 0;
+  private trailZ = 0;
+  private trailSide = 1;
 
   private updateRing(): void {
     const show = this.stage === 'pelea' && (this.lionMode === 'crouch' || this.lionMode === 'pounce');

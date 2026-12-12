@@ -12,6 +12,36 @@ const pick = <T>(a: T[]): T => a[(rand() * a.length) | 0];
 
 export interface Spot extends Point { s: number }
 
+/** Reloj del viento, compartido por todos los materiales que se mecen. Lo avanza Game en cada cuadro. */
+const WIND = { value: 0 };
+export function setWind(t: number): void { WIND.value = t; }
+
+/**
+ * Material que se mece con el viento en el vertex shader (cada instancia con su propia fase, según dónde está).
+ * `amp` es cuánto se mueve por metro de altura de la pieza y `base` la altura local desde la que empieza a moverse.
+ * Son materiales propios: `mat()` se comparte, y cambiarle el shader movería todo lo que tenga ese color.
+ */
+function swaying(amp: number, base: number, o: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.84, ...o });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = WIND;
+    sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  float wPh = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23;
+#else
+  float wPh = 0.0;
+#endif
+  float wH = max(position.y - (${base.toFixed(2)}), 0.0) * ${amp.toFixed(3)};
+  transformed.x += (sin(uWind * 1.7 + wPh) + 0.4 * sin(uWind * 3.1 + wPh * 1.7)) * wH;
+  transformed.z += sin(uWind * 1.3 + wPh * 0.8) * wH * 0.6;`);
+  };
+  m.customProgramCacheKey = () => `sway${amp}_${base}`;
+  return m;
+}
+const GRASS_M = swaying(0.16, 0);
+const CROWN_M = swaying(0.035, -1.45);
+const BROOM_M = swaying(0.1, 0);
+
 /** Busca puntos al azar que cumplan una condición y estén separados entre sí. */
 export function scatter(max: number, tries: number, gen: () => [number, number], ok: (x: number, z: number) => boolean, minDist = 0, taken: Point[] = []): Spot[] {
   const out: Spot[] = [];
@@ -27,29 +57,72 @@ export function scatter(max: number, tries: number, gen: () => [number, number],
 const LEAF = ['#5b7a37', '#6b8a40', '#7d9752', '#8a9d6e'];
 const OLIVE = ['#7d8c62', '#8d9a73', '#6f7f58', '#97a283'];
 
+/** Copa de un árbol, para ocultarla cuando la cámara queda adentro. */
+interface Canopy { mesh: THREE.InstancedMesh; x: number; z: number; r2: number; y0: number; y1: number; first: number; hidden: boolean; saved: THREE.Matrix4[] }
+const CANOPIES: Canopy[] = [];
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/** Olvida las copas del mapa anterior (se llama al cambiar de nivel). */
+export function forgetCanopies(): void { CANOPIES.length = 0; }
+
+/**
+ * Oculta la copa de los árboles que tienen la cámara adentro o que se cruzan entre la cámara (x, y, z) y David
+ * (px, py, pz), y la vuelve a mostrar cuando deja de estorbar. Así, bajo el terebinto del arroyo o detrás de los
+ * árboles del campamento, David no queda tapado. Solo toca la GPU cuando una copa cambia de estado.
+ */
+export function canopyCull(x: number, y: number, z: number, px: number, py: number, pz: number): void {
+  const sx = px - x, sz = pz - z, len2 = sx * sx + sz * sz || 1e-6;
+  for (const c of CANOPIES) {
+    const dx = x - c.x, dz = z - c.z;
+    let inside = dx * dx + dz * dz < c.r2 && y > c.y0 && y < c.y1;
+    if (!inside) {
+      // Punto de la línea cámara→David más cercano al centro de la copa (en planta), sin llegar hasta David.
+      const t = Math.max(0, Math.min(0.92, -(dx * sx + dz * sz) / len2));
+      const qx = x + sx * t - c.x, qz = z + sz * t - c.z, qy = y + (py - y) * t;
+      inside = qx * qx + qz * qz < c.r2 * 0.6 && qy > c.y0 && qy < c.y1;
+    }
+    if (inside === c.hidden) continue;
+    c.hidden = inside;
+    for (let k = 0; k < 3; k++) c.mesh.setMatrixAt(c.first + k, inside ? HIDDEN : c.saved[k]);
+    c.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 /** Árboles low poly: tronco y tres copas. `olive` da el verde grisáceo de los olivos. */
 export function trees(scene: THREE.Scene, list: Spot[], colliders: Collider[], olive = false): void {
   if (!list.length) return;
-  const trunkG = new THREE.CylinderGeometry(0.2, 0.36, 2.3, 6);
-  trunkG.translate(0, 1.15, 0);
-  const trunks = new THREE.InstancedMesh(trunkG, mat('#6a4a30'), list.length);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.45, 0), mat('#ffffff'), list.length * 3);
+  // Olivo: tronco corto, grueso y retorcido, copa baja y aplastada. Terebinto: tronco más alto y copa ancha.
+  const trunkG = olive ? new THREE.CylinderGeometry(0.22, 0.44, 1.8, 6) : new THREE.CylinderGeometry(0.2, 0.36, 2.3, 6);
+  trunkG.translate(0, olive ? 0.9 : 1.15, 0);
+  if (olive) {
+    // Retorcido: cada anillo del cilindro corrido un poco hacia un lado distinto.
+    const tp = trunkG.attributes.position;
+    for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + Math.sin(y * 2.6) * 0.16); tp.setZ(i, tp.getZ(i) + Math.cos(y * 2.1) * 0.1); }
+    trunkG.computeVertexNormals();
+  }
+  const trunks = new THREE.InstancedMesh(trunkG, mat(olive ? '#5e4a36' : '#6a4a30'), list.length);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.45, 0), CROWN_M, list.length * 3);
   const leaf = (olive ? OLIVE : LEAF).map((c) => new THREE.Color(c));
   list.forEach((t, i) => {
     const y = H(t.x, t.z) - 0.1;
+    const canopy: Canopy = { mesh: crowns, x: t.x, z: t.z, r2: (3 * t.s + 0.6) ** 2, y0: y + 1.0 * t.s - 0.6, y1: y + 4.7 * t.s + 0.6, first: i * 3, hidden: false, saved: [] };
+    CANOPIES.push(canopy);
     dummy.position.set(t.x, y, t.z);
     dummy.rotation.set(0, rand() * 6, (rand() - 0.5) * 0.2);
     dummy.scale.setScalar(t.s);
     dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
     for (let k = 0; k < 3; k++) {
-      const a = k * 2.1 + rand(), r = k === 0 ? 0 : 0.95;
-      dummy.position.set(t.x + Math.cos(a) * r * t.s, y + (2.4 + (k === 0 ? 0.55 : 0) + rand() * 0.3) * t.s, t.z + Math.sin(a) * r * t.s);
+      const a = k * 2.1 + rand(), r = k === 0 ? 0 : olive ? 0.85 : 1.2;
+      const cy = olive ? 1.95 + (k === 0 ? 0.35 : 0) : 2.5 + (k === 0 ? 0.45 : 0);
+      dummy.position.set(t.x + Math.cos(a) * r * t.s, y + (cy + rand() * 0.3) * t.s, t.z + Math.sin(a) * r * t.s);
       dummy.rotation.set(rand() * 3, rand() * 3, 0);
       const sc = (k === 0 ? 1.1 : 0.85) * t.s;
-      dummy.scale.set(sc * 1.25, sc * (olive ? 0.65 : 0.8), sc * 1.25);
+      if (olive) dummy.scale.set(sc * 1.15, sc * 0.6, sc * 1.15);
+      else dummy.scale.set(sc * 1.45, sc * 0.7, sc * 1.45);
       dummy.updateMatrix();
       crowns.setMatrixAt(i * 3 + k, dummy.matrix);
+      canopy.saved.push(dummy.matrix.clone());
       crowns.setColorAt(i * 3 + k, pick(leaf));
     }
     colliders.push({ x: t.x, z: t.z, r: 0.55 * t.s });
@@ -98,7 +171,7 @@ export function bushes(scene: THREE.Scene, list: Spot[]): void {
 
 /** Pasto y anémonas rojas, la flor silvestre típica de la región. */
 export function grass(scene: THREE.Scene, n: number, area: { cx: number; cz: number; rx: number; rz: number }, ok: (x: number, z: number, y: number) => boolean, flowersN = 180): void {
-  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.55, 3).translate(0, 0.27, 0), mat('#ffffff'), n);
+  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.55, 3).translate(0, 0.27, 0), GRASS_M, n);
   const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.09, 0), mat('#ffffff', { roughness: 0.6 }), flowersN);
   const grassCols = ['#7f8f45', '#93a14f', '#a9a564', '#6f803b'].map((c) => new THREE.Color(c));
   const flowerCols = ['#d23a30', '#d23a30', '#e8e2d6', '#c94a9a'].map((c) => new THREE.Color(c));
@@ -129,6 +202,47 @@ export function grass(scene: THREE.Scene, n: number, area: { cx: number; cz: num
   flowers.count = f;
   tufts.receiveShadow = true;
   scene.add(tufts, flowers);
+}
+
+/**
+ * Retamas: matas de varas finas y verde grisáceo, comunes en los secanos de Judá. Una sola InstancedMesh
+ * con tres conos abiertos en abanico por mata, mecidos por el viento.
+ */
+export function broom(scene: THREE.Scene, list: Spot[]): void {
+  if (!list.length) return;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 5; k++) {
+    const c = new THREE.ConeGeometry(0.16, 1.1, 4).translate(0, 0.55, 0);
+    c.rotateZ((k - 2) * 0.28).rotateY(k * 1.3);
+    parts.push(c);
+  }
+  const geo = mergeGeos(parts);
+  const m = new THREE.InstancedMesh(geo, BROOM_M, list.length);
+  const cols = ['#7d8a5c', '#8a9466', '#707e52'].map((c) => new THREE.Color(c));
+  list.forEach((b, i) => {
+    dummy.position.set(b.x, H(b.x, b.z) - 0.05, b.z);
+    dummy.rotation.set(0, rand() * 6, 0);
+    dummy.scale.set(b.s * 1.2, b.s, b.s * 1.2);
+    dummy.updateMatrix();
+    m.setMatrixAt(i, dummy.matrix);
+    m.setColorAt(i, pick(cols));
+  });
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
+/** Junta geometrías sin índice en una sola (las de los conos de la retama). */
+function mergeGeos(gs: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  for (const g of gs) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    pos.push(...(ng.attributes.position.array as Float32Array));
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.computeVertexNormals();
+  return out;
 }
 
 /** Banderas que flamean. */

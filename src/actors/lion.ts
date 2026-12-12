@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mesh } from '../util/materials';
 import { H } from '../world/ground';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * León armado con formas simples, como los personajes. Mira hacia +z.
@@ -73,7 +74,21 @@ export function createLion(scene: THREE.Scene, x: number, z: number, yaw: number
   const face = mesh(new THREE.IcosahedronGeometry(0.33, 1), FUR, 0, 0, 0.2);
   const snout = mesh(new THREE.BoxGeometry(0.28, 0.16, 0.28), FUR_D, 0, -0.08, 0.45);
   const nose = mesh(new THREE.BoxGeometry(0.12, 0.07, 0.06), DARK, 0, -0.03, 0.6);
-  head.add(mane, face, snout, nose);
+  // Segunda capa de melena, más oscura y más ancha, que cae sobre el cuello y el pecho.
+  const MANE_D = furMat('#5e371a');
+  const mane2 = mesh(new THREE.IcosahedronGeometry(0.6, 1), MANE_D, 0, -0.12, -0.34);
+  mane2.scale.set(1.12, 1.18, 0.9);
+  const ruff = mesh(new THREE.IcosahedronGeometry(0.4, 1), MANE, 0, -0.42, -0.1);
+  ruff.scale.set(1.05, 0.9, 0.85);
+  head.add(mane2, ruff, mane, face, snout, nose);
+  // Mechones sueltos alrededor de la cara, para que la melena no sea una bola lisa.
+  const tuftG = new THREE.ConeGeometry(0.1, 0.26, 4);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const t = mesh(tuftG, i % 2 ? MANE : MANE_D, Math.sin(a) * 0.52, Math.cos(a) * 0.5, -0.12);
+    t.rotation.set(0, 0, -a);
+    head.add(t);
+  }
   for (const ex of [-0.13, 0.13]) head.add(mesh(new THREE.BoxGeometry(0.07, 0.05, 0.03), DARK, ex, 0.08, 0.48));
   for (const ex of [-0.27, 0.27]) head.add(mesh(new THREE.IcosahedronGeometry(0.1, 0), MANE, ex, 0.38, 0.04));
   // Mandíbula: se abre al rugir.
@@ -82,6 +97,7 @@ export function createLion(scene: THREE.Scene, x: number, z: number, yaw: number
   jaw.add(mesh(new THREE.BoxGeometry(0.24, 0.08, 0.3), FUR_D, 0, -0.04, 0.15));
   jaw.add(mesh(new THREE.BoxGeometry(0.2, 0.04, 0.22), furMat('#8e3a2c'), 0, 0.01, 0.13));
   head.add(jaw);
+  mergeStatic(head);
   const mouth = new THREE.Group();
   mouth.position.set(0, -0.3, 0.55);
   head.add(mouth);
@@ -93,10 +109,37 @@ export function createLion(scene: THREE.Scene, x: number, z: number, yaw: number
   tailTip.add(mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.45, 5).translate(0, -0.22, 0), FUR), mesh(new THREE.IcosahedronGeometry(0.11, 0), MANE, 0, -0.47, 0));
   rig.add(tail);
 
+  mergeStatic(rig); // el cuerpo, el pecho y la panza
   g.position.set(x, H(x, z), z);
   g.rotation.y = yaw;
   scene.add(g);
-  return { g, rig, head, jaw, mouth, legs, tail, tailTip, phase: 0, crouch: 0, leap: 0, roar: 0, hurt: 0, down: 0, carry: false, mats: [FUR, FUR_D, MANE] };
+  return { g, rig, head, jaw, mouth, legs, tail, tailTip, phase: 0, crouch: 0, leap: 0, roar: 0, hurt: 0, down: 0, carry: false, mats: [FUR, FUR_D, MANE, MANE_D] };
+}
+
+/**
+ * Junta las mallas fijas que cuelgan directo de `g` (no las de sus subgrupos, como la mandíbula) en una sola malla
+ * por material. La melena tiene muchas piezas y cada una costaba dos draw calls (la malla y su sombra).
+ */
+function mergeStatic(g: THREE.Group): void {
+  const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const o of [...g.children]) {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) continue;
+    m.updateMatrix();
+    const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+    const mat = m.material as THREE.Material;
+    if (!byMat.has(mat)) byMat.set(mat, []);
+    byMat.get(mat)!.push(geo);
+    g.remove(m);
+  }
+  for (const [mat, geos] of byMat) {
+    const merged = mergeGeometries(geos);
+    for (const x of geos) x.dispose();
+    const m = new THREE.Mesh(merged, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    g.add(m);
+  }
 }
 
 const TAU = Math.PI * 2;

@@ -50,7 +50,24 @@ export interface Person {
   meshes: THREE.Mesh[];
   /** Los grandes (Goliat) hacen sombra siempre. */
   big: boolean;
+  /** La cabeza gira sola para mirar a David (ver `setFocus`). */
+  head: THREE.Group;
+  /** Párpados: una malla oculta que solo se dibuja durante el parpadeo, así no suma draw calls. */
+  lids: THREE.Mesh;
+  /** Segundos hasta el próximo parpadeo. */
+  blinkT: number;
 }
+
+/** A quién miran los demás: David, dónde está y si hay un diálogo abierto. Lo actualiza Game en cada cuadro. */
+const FOCUS = { who: null as Person | null, x: 0, z: 0, talking: false };
+
+/** Marca a David como el centro de atención: los cercanos lo miran, y si hay diálogo asienten al hablar. */
+export function setFocus(who: Person, x: number, z: number, talking: boolean): void {
+  FOCUS.who = who; FOCUS.x = x; FOCUS.z = z; FOCUS.talking = talking;
+}
+/** Más lejos que esto no se ve el parpadeo ni el giro de cabeza en un teléfono. */
+const FACE_R = 14;
+const BLINK = 0.13;
 
 /** Personajes en la escena actual, para decidir quién hace sombra. */
 const PEOPLE = new Set<Person>();
@@ -85,6 +102,9 @@ const GEO = {
   head: new THREE.IcosahedronGeometry(0.29, 1),
   hair: new THREE.SphereGeometry(0.305, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.56),
   eye: new THREE.BoxGeometry(0.05, 0.065, 0.03),
+  white: new THREE.BoxGeometry(0.085, 0.072, 0.02),
+  brow: new THREE.BoxGeometry(0.1, 0.024, 0.03),
+  lid: new THREE.BoxGeometry(0.095, 0.08, 0.02),
   beard: new THREE.IcosahedronGeometry(0.19, 0),
   helmet: new THREE.SphereGeometry(0.335, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5),
   ring: new THREE.CylinderGeometry(0.3, 0.3, 0.11, 10, 1, true),
@@ -93,8 +113,11 @@ const GEO = {
   shaft: new THREE.CylinderGeometry(0.03, 0.03, 2.6, 5),
   bigShaft: new THREE.CylinderGeometry(0.065, 0.065, 3.2, 6),
   tip: new THREE.ConeGeometry(0.06, 0.24, 4),
+  armor: new THREE.CylinderGeometry(0.34, 0.5, 0.78, 8),
+  scale: new THREE.BoxGeometry(0.11, 0.13, 0.025),
 };
 const EYE = mat('#1a1410');
+const WHITE = mat('#ece6da');
 const WOOD = mat('#6a4a30');
 const GOLD = mat('#e2b445', { metalness: 0.6, roughness: 0.3 });
 
@@ -146,7 +169,17 @@ export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, 
     .add(GEO.body, tunic, 0, 1.2, 0)
     .add(GEO.belt, mat(o.belt ?? '#5a3b22'), 0, 1.15, 0)
     .add(GEO.shoulder, tunic, 0, 1.66, 0, 0, 0, 0, 1, 0.6, 1);
-  if (o.armor) torso.add(new THREE.CylinderGeometry(0.34, 0.5, 0.78, 8), BRONZE, 0, 1.36, 0);
+  if (o.armor) {
+    torso.add(GEO.armor, BRONZE, 0, 1.36, 0);
+    // Cota de malla de escamas (1 S 17:5): cuatro hileras de escamas en relieve, alternadas, sobre la coraza.
+    for (let row = 0; row < 4; row++) {
+      const y = 1.06 + row * 0.17, rad = 0.49 - row * 0.042;
+      for (let i = 0; i < 12; i++) {
+        const a = ((i + (row % 2) * 0.5) / 12) * Math.PI * 2;
+        torso.add(GEO.scale, BRONZE, Math.sin(a) * rad, y, Math.cos(a) * rad, -0.2, a, 0);
+      }
+    }
+  }
   if (o.cape) torso.add(new THREE.BoxGeometry(0.72, 1.15, 0.06), mat(o.cape), 0, 1.2, -0.33);
   if (o.bag) torso.add(new THREE.BoxGeometry(0.24, 0.28, 0.12), mat('#6e4a2c'), 0.36, 1.0, 0.1);
   if (o.sack) {
@@ -182,9 +215,20 @@ export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, 
   const hp = new Parts()
     .add(GEO.head, skin)
     .add(GEO.hair, hair, 0, 0.03, -0.02, -0.3)
-    .add(GEO.eye, EYE, -0.1, 0.02, 0.265)
-    .add(GEO.eye, EYE, 0.1, 0.02, 0.265);
-  if (o.beard) hp.add(GEO.beard, hair, 0, -0.17, 0.15, 0, 0, 0, 1, 0.95, 0.75);
+    .add(GEO.white, WHITE, -0.1, 0.02, 0.258)
+    .add(GEO.white, WHITE, 0.1, 0.02, 0.258)
+    .add(GEO.eye, EYE, -0.1, 0.02, 0.268)
+    .add(GEO.eye, EYE, 0.1, 0.02, 0.268)
+    // Cejas, un poco inclinadas hacia afuera.
+    .add(GEO.brow, hair, -0.1, 0.095, 0.262, 0, 0, 0.12)
+    .add(GEO.brow, hair, 0.1, 0.095, 0.262, 0, 0, -0.12);
+  if (o.beard) {
+    // Barba con volumen: el mentón, el bigote y las patillas.
+    hp.add(GEO.beard, hair, 0, -0.17, 0.15, 0, 0, 0, 1, 0.95, 0.75)
+      .add(GEO.beard, hair, 0, -0.075, 0.235, 0, 0, 0, 0.62, 0.22, 0.32)
+      .add(GEO.beard, hair, -0.2, -0.07, 0.1, 0, 0, 0, 0.42, 0.75, 0.5)
+      .add(GEO.beard, hair, 0.2, -0.07, 0.1, 0, 0, 0, 0.42, 0.75, 0.5);
+  }
   if (o.helmet) hp.add(GEO.helmet, o.helmet === 'bronze' ? BRONZE : mat(o.helmet, { metalness: 0.3, roughness: 0.5 }), 0, 0.06, 0, 0, 0, 0, 1, 0.92, 1);
   if (o.crest) hp.add(new THREE.BoxGeometry(0.06, 0.22, 0.52), mat(o.crest), 0, 0.38, -0.02);
   if (o.crown) {
@@ -208,7 +252,10 @@ export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, 
   scene.add(g);
   const meshes: THREE.Mesh[] = [];
   g.traverse((ob) => { if ((ob as THREE.Mesh).isMesh) meshes.push(ob as THREE.Mesh); });
-  const p: Person = { g, rig, body, legL, legR, armL, armR, phase: 0, seed: rand() * 6, armsUp: false, sling: false, meshes, big: (o.scale ?? 1) > 1.3 };
+  // Los párpados van aparte (no entran en `meshes`: no hacen sombra).
+  const lids = new Parts().add(GEO.lid, skin, -0.1, 0.02, 0.275).add(GEO.lid, skin, 0.1, 0.02, 0.275).build(head);
+  lids.visible = false;
+  const p: Person = { g, rig, body, legL, legR, armL, armR, phase: 0, seed: rand() * 6, armsUp: false, sling: false, meshes, big: (o.scale ?? 1) > 1.3, head, lids, blinkT: 1 + rand() * 4 };
   PEOPLE.add(p);
   return p;
 }
@@ -235,6 +282,29 @@ export function animatePerson(p: Person, speed: number, dt: number, t: number): 
     p.armR.rotation.x = -2.7 + Math.cos(t * 9) * 0.2;
   }
   p.body.scale.y = 1 + Math.sin(t * 2 + p.seed) * 0.015;
+  face(p, dt, t);
+}
+
+/** Parpadeo cada 3–6 s y cabeza que mira a David cuando está cerca (y asiente si hay diálogo). */
+function face(p: Person, dt: number, t: number): void {
+  const dx = FOCUS.x - p.g.position.x, dz = FOCUS.z - p.g.position.z, d2 = dx * dx + dz * dz;
+  if (d2 > FACE_R * FACE_R) {
+    p.lids.visible = false;
+    return;
+  }
+  p.blinkT -= dt;
+  if (p.blinkT <= 0) p.blinkT = 3 + rand() * 3;
+  p.lids.visible = p.blinkT < BLINK;
+  let yaw = 0, nod = 0;
+  if (p !== FOCUS.who && d2 < 36 && d2 > 0.25) {
+    yaw = Math.atan2(dx, dz) - p.g.rotation.y;
+    yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    yaw = Math.max(-1, Math.min(1, yaw));
+    if (FOCUS.talking && d2 < 25) nod = Math.sin(t * 5.5 + p.seed) * 0.05;
+  }
+  const k = Math.min(1, dt * 5);
+  p.head.rotation.y += (yaw - p.head.rotation.y) * k;
+  p.head.rotation.x += (nod - p.head.rotation.x) * k;
 }
 
 /** Saca al personaje de la escena y libera sus mallas (cada personaje tiene las suyas, ya armadas). */

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { H, setGround, disposeScene, type Collider } from '../world/ground';
-import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, type Person, type Look } from '../actors/person';
+import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, setFocus, type Person, type Look } from '../actors/person';
+import { canopyCull, forgetCanopies, setWind } from '../world/kit';
+import { setWalker } from '../world/ambient';
 import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
@@ -160,7 +162,7 @@ export class Game {
 
   /** Construye el nivel n (sin empezarlo). En la pantalla de título se ve de fondo. */
   load(n: number): void {
-    if (this.level) { forgetPeople(); disposeScene(this.scene); }
+    if (this.level) { forgetPeople(); forgetCanopies(); disposeScene(this.scene); }
     this.def = NIVELES[n - 1];
     this.dialog.close();
     this.hud.hideAll();
@@ -242,6 +244,9 @@ export class Game {
     if (this.slowT > 0) this.slowT -= rdt;
     if (this.manualHold > 0) this.manualHold -= rdt;
     this.T += dt;
+    setFocus(this.pl.p, this.pl.x, this.pl.z, this.dialog.open);
+    setWind(this.T);
+    setWalker(this.pl.x, this.pl.z, this.mode === 'play' ? this.pl.moving : 0);
     if (this.mode === 'play') {
       this.updatePlayer(dt, rdt);
       this.level.update(dt, rdt);
@@ -399,10 +404,71 @@ export class Game {
       if (need > 0) lift = Math.max(lift, need / t);
     }
     c.y += Math.min(lift, 14);
+    this.clearSolids();
+  }
+
+  /**
+   * Si una carpa, una casa o una roca grande queda entre David y la cámara, acerca la cámara hasta delante del
+   * obstáculo (sin bajarla), para que nunca quede adentro. Solo cuentan los obstáculos de 1 m de radio o más:
+   * los troncos y las piedras chicas no tapan.
+   */
+  private clearSolids(): void {
+    const px = this.pl.x, pz = this.pl.z, c = this.camPos, py = H(px, pz) + 1.3;
+    const dx = c.x - px, dz = c.z - pz, len2 = dx * dx + dz * dz;
+    if (len2 < 1e-4) return;
+    let tmin = 1;
+    for (const o of this.level.world.colliders) {
+      if (o.r < 1) continue;
+      const r = o.r + 0.35, ox = o.x - px, oz = o.z - pz;
+      if (ox * ox + oz * oz < r * r) continue; // David está pegado o adentro: no cuenta.
+      // Primer punto del segmento David→cámara que entra en el círculo del obstáculo.
+      const b = (ox * dx + oz * dz) / len2, cc = (ox * ox + oz * oz - r * r) / len2, disc = b * b - cc;
+      if (disc <= 0) continue;
+      const t = b - Math.sqrt(disc);
+      if (t <= 0 || t >= tmin) continue;
+      // Si a esa distancia la cámara ya pasa por encima del obstáculo, no hace falta acercarla.
+      const y = py + (c.y - py) * t, top = H(o.x, o.z) + Math.min(4.2, o.r * 1.1 + 0.4);
+      if (y > top) continue;
+      tmin = t;
+    }
+    if (tmin < 1) {
+      const t = Math.max(tmin - 0.06, 0.3);
+      c.x = px + dx * t;
+      c.z = pz + dz * t;
+      // Cuanto más se acerca, más sube: mira a David desde arriba, por encima de quien esté cerca.
+      c.y += (1 - t) * 3.2;
+    }
+  }
+
+  /** Oculta las copas que tapan a David (ver `canopyCull`). */
+  private cullTrees(): void {
+    const c = this.camera.position;
+    canopyCull(c.x, c.y, c.z, this.pl.x, H(this.pl.x, this.pl.z) + 1.3, this.pl.z);
   }
 
   private updateCamera(rdt: number): void {
-    if (this.mode === 'title' || this.mode === 'end') {
+    if (this.mode === 'title') {
+      // David de espaldas, mirando hacia el sol: el cielo arriba y el título abajo, con un vaivén muy lento.
+      const d = this.level.world.sun.dir, sway = Math.sin(this.T * 0.05) * 0.22;
+      let fx = d.x, fz = d.z;
+      const l = Math.hypot(fx, fz) || 1;
+      fx /= l; fz /= l;
+      const c = Math.cos(sway), s = Math.sin(sway), rx = fx * c - fz * s, rz = fx * s + fz * c;
+      const ty = H(this.pl.x, this.pl.z);
+      this.pl.p.g.rotation.y = this.pl.yaw = Math.atan2(rx, rz);
+      this.camPos.set(this.pl.x - rx * 9, ty + 2.1, this.pl.z - rz * 9);
+      this.clearView();
+      // La cámara va a la altura de la cabeza de David y mira un poco hacia abajo: así el horizonte y David quedan en el tercio de arriba, sobre el título.
+      // En pantallas más bajas (360×640) el título empieza más arriba: la mirada baja un poco más.
+      const low = Math.max(0, this.camera.aspect - 0.46) * 45;
+      this.look.set(this.pl.x + rx * 40, ty - 11 - low, this.pl.z + rz * 40);
+      this.camera.position.lerp(this.camPos, 1 - Math.exp(-rdt * 2));
+      this.camera.lookAt(this.look);
+      this.cullTrees();
+      this.level.world.sun.place(this.pl.x, this.pl.z);
+      return;
+    }
+    if (this.mode === 'end') {
       // Vuelta lenta alrededor de David.
       const a = this.T * 0.08 + 2.2, ty = H(this.pl.x, this.pl.z);
       this.camPos.set(this.pl.x + Math.sin(a) * 22, ty + 9, this.pl.z + Math.cos(a) * 22);
@@ -430,6 +496,7 @@ export class Game {
       this.camera.position.y += (Math.random() - 0.5) * this.shakeT * 0.5;
     }
     this.camera.lookAt(this.look);
+    this.cullTrees();
     this.level.world.sun.place(this.pl.x, this.pl.z);
     if ((this.lodT -= rdt) <= 0) { this.lodT = 0.25; shadowLod(this.pl.x, this.pl.z); }
   }
@@ -503,6 +570,8 @@ export class Game {
       level$: () => self.level,
       /** La escena, para inspeccionarla desde la consola. */
       scene: () => self.scene,
+      /** Gira la cámara de exploración (para capturas desde un lado elegido). */
+      cam: (yaw: number, pitch?: number) => { self.camYaw = yaw; if (pitch !== undefined) self.camPitch = pitch; },
       get music() { return self.music.state; },
       /** Avanza el juego s segundos en pasos de 1/30 (sirve con la pestaña oculta). */
       step: (s: number) => { for (let i = 0; i < s * 30; i++) self.tick((1 / 30) * self.timeScale, 1 / 30); },

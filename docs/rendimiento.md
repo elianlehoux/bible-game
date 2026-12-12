@@ -112,3 +112,30 @@ Recorrido automático leyendo cada línea: los 4 niveles completos, con los mism
 Pendiente para un teléfono real: medir los fps con `?perf`. En el panel del navegador no se pueden medir porque está
 oculto.
 
+## Bloque C, gráficos (2026-12-12)
+
+Mismas vistas que al cierre del bloque B, con la calidad automática:
+
+| Vista | Draw calls al cerrar B | Draw calls al cerrar C |
+|---|---|---|
+| Nivel 1, pelea | 105 | 101 |
+| Nivel 2, el pastor | 68 | 73 |
+| Nivel 3, mirador | 88 | 91 |
+| Nivel 4, junto a Saúl | 133 | 146 |
+| Nivel 4, el gigante a la vista | 58 | 63 |
+| Nivel 4, apuntando con la honda | 134 | 139 |
+
+- Lo que suma:
+  - montes lejanos (2);
+  - retamas (1 y su sombra);
+  - pájaros, humo y polvo (1 cada uno);
+  - mariposas en Belén (1).
+- Lo que resta:
+  - la cabeza y el cuerpo del león fusionados por material (la melena nueva había subido la pelea a 131);
+  - el agua ya no recalcula normales en la CPU en cada cuadro.
+- Los párpados no suman: solo se dibujan durante el parpadeo.
+- Lo que cuesta GPU y no se ve en los draw calls:
+  - el viento en el vertex shader del pasto, las copas y las retamas;
+  - el shader del agua.
+  Los dos son baratos, pero hay que medir los fps en un teléfono real con `?perf`.
+

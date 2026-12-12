@@ -1,4 +1,18 @@
-import { RETRATOS, type Line } from '../content/comun';
+import { RETRATOS, NARRADOR, type Line } from '../content/comun';
+import { RETRATO_LOOK } from '../content/retratos';
+import { portraitSvg, scrollSvg } from './portrait';
+
+/** Retratos ya dibujados, por nombre. */
+const DRAWN = new Map<string, string>();
+function portraitOf(who: string): string | null {
+  let svg = DRAWN.get(who);
+  if (svg === undefined) {
+    const look = RETRATO_LOOK[who];
+    svg = who === NARRADOR ? scrollSvg() : look ? portraitSvg(look) : '';
+    DRAWN.set(who, svg);
+  }
+  return svg || null;
+}
 
 const CHARS_PER_SECOND = 70;
 
@@ -73,7 +87,9 @@ export class Dialog {
     this.shown = 0;
     this.name.textContent = l.who;
     this.ref.textContent = l.ref ?? '';
-    this.portrait.textContent = l.who[0];
+    const svg = portraitOf(l.who);
+    if (svg) this.portrait.innerHTML = svg;
+    else this.portrait.textContent = l.who[0];
     this.portrait.style.background = RETRATOS[l.who] ?? '#4a4136';
     this.text.textContent = '';
     this.live.textContent = `${l.who}: ${l.text}`;

@@ -191,21 +191,21 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque C — Gráficos (rama `claude/c-graficos`). Después de cada tarea, mirar `?perf`: no perder más de 10 % de fps.
 
-- [ ] **C1. Luz y cielo por hora.**
+- [x] **C1. Luz y cielo por hora.**
   - Hoy hay tres cielos: tarde (nivel 1), mañana (nivel 2), amanecer (nivel 3); el nivel 4 usa otro.
   - Revisar que la hora coincida con el texto:
     - 17:20: «se levantó de mañana»;
     - el nivel 4 sigue el mismo día.
   - Agregar luz hemisférica de cielo y suelo si falta. Ajustar `toneMappingExposure` por nivel.
   - Agregar un degradado de bruma en el horizonte que oculte el borde del mapa.
-- [ ] **C2. Terreno con más vida.**
+- [x] **C2. Terreno con más vida.**
   - Variación de color por vértice (tierra, pasto seco, caliza) según pendiente y altura, sin texturas.
   - Bordes del camino más suaves.
   - Lecho del arroyo de Ela con cantos rodados chicos instanciados, que ayudan a que las 5 piedras lisas se lean como "elegidas entre muchas" (1 S 17:40).
-- [ ] **C3. Agua.**
+- [x] **C3. Agua.**
   - Hilo de agua del arroyo en `valle/` con un shader barato: desplazamiento de UV, brillo del sol y espuma en los bordes.
   - Comprobar en gama baja.
-- [ ] **C4. Personajes más expresivos.**
+- [x] **C4. Personajes más expresivos.**
   - Ojos con pupila y cejas.
   - Parpadeo cada 3–6 s al azar.
   - Respiración en reposo (escala del torso ±1 %).
@@ -214,40 +214,40 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Barba con volumen.
   - Al hablar, la cabeza se mueve un poco y mira al interlocutor.
   - Revisar en los 4 niveles que no quede nada flotando.
-- [ ] **C5. Goliat según el texto.**
+- [x] **C5. Goliat según el texto.**
   - Casco de bronce, cota de malla con escamas (relieve en la coraza) (17:5).
   - Grebas de bronce y jabalina de bronce entre los hombros (17:6).
   - Lanza "como un rodillo de telar" con punta de hierro (17:7).
   - Escudero delante con el escudo (17:7, 41).
   - Revisar la escala: seis codos y un palmo, unos 2,9 m.
-- [ ] **C6. León.**
+- [x] **C6. León.**
   - Melena con más volumen (dos capas).
   - Ojos.
   - Polvo al correr.
   - Huellas en el suelo durante la persecución, que se desvanecen en 3 s, con pocas instancias.
-- [ ] **C7. Vegetación.**
+- [x] **C7. Vegetación.**
   - Separar las siluetas de olivo (tronco retorcido, copa gris verdosa) y terebinto (copa ancha).
   - Arbustos de retama.
   - Movimiento con el viento en pasto y copas mediante el vertex shader de `InstancedMesh` (`onBeforeCompile`), con amplitud chica.
-- [ ] **C8. Ambiente.**
+- [x] **C8. Ambiente.**
   - Humo de las fogatas (sprites reciclados).
   - Pájaros lejanos en vuelo circular (2–3 instancias).
   - Polvo al caminar.
   - Mariposas en Belén.
   - Antorchas o brasas al anochecer si alguna escena es de noche.
   - Todo con pocas instancias y desactivable en gama baja.
-- [ ] **C9. Retratos del diálogo.**
+- [x] **C9. Retratos del diálogo.**
   - Hoy el retrato es la inicial.
   - Dibujar retratos simples en SVG o canvas, generados desde el mismo `Look` (color de túnica, piel, barba, casco, corona) para David, Isaí, Eliab, Saúl, Goliat, el narrador (un rollo) y los soldados.
   - Sin imágenes externas.
-- [ ] **C10. Pantalla de título.**
+- [x] **C10. Pantalla de título.**
   - Composición más cuidada: David de espaldas mirando el valle al atardecer, y el título con la tipografía Marcellus ya incluida.
   - Comprobar que se lea en 360 px.
-- [ ] **C11. Cámara.**
+- [x] **C11. Cámara.**
   - Que no atraviese carpas ni casas (empujar hacia adelante si un colisionador queda entre David y la cámara).
   - Suavizar los cambios de toma en las escenas.
   - Revisar el desafío del nivel 4, el mirador del nivel 3 y la salida del nivel 2.
-- [ ] **C12. Cerrar el bloque.**
+- [x] **C12. Cerrar el bloque.**
   - Capturas antes y después de cada nivel en el PR, guardadas en `docs/capturas/` en tamaño chico (menos de 150 kB cada una).
   - Mediciones de `?perf`.
 
@@ -523,4 +523,106 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Caché del service worker: `honda-v12`.
   - PR del bloque B, apilado sobre el del bloque A (#6).
   - Sigue: bloque C (rama `claude/c-graficos`), empezando por C1.
+- 2026-12-12 07:30 — C1 — Hecha.
+  - Horas cotejadas con el texto:
+    - nivel 1, atardecer;
+    - nivel 2, mañana (17:17);
+    - nivel 3, madrugada (17:20, «de madrugada»);
+    - nivel 4, el mismo día con sol del oeste.
+    No hizo falta cambiarlas.
+  - Montes lejanos en la bruma: dos anillos de cerros sin luz que siguen a David y tapan el borde del mapa contra el cielo. Cuestan 2 draw calls y 480 triángulos.
+  - La luz de cielo (hemisférica) toma el tono del cielo de cada hora.
+  - El medidor `?perf` pasó arriba a la derecha, porque tapaba la narración.
+  - No se tocó la exposición por nivel: con las capturas no hizo falta.
+  - `autoplayAll` completa los 4 niveles; en el nivel 4 sigue la traba de siempre, cerca de (−22.6, −21.5).
+  - Sigue: C2.
+- 2026-12-12 08:05 — C2 y C3 — Hechas. Además, dos arreglos de cámara de C11 que aparecieron al probar.
+  - C2:
+    - Los bordes del camino y del lecho se funden con el pasto en 1–1,6 m (`softEdge`, con azar por triángulo para que no sea una línea).
+    - Manchones de caliza y de tierra en el pasto (`patches`) en los 3 mapas.
+    - Los cantos rodados del lecho ya estaban: 420 instancias, 260 en gama baja.
+  - C3:
+    - El agua es un shader propio: ondas que corren con la corriente, brillo del sol, orillas más claras con espuma y niebla.
+    - El vaivén pasó al vertex shader. Antes se movían los vértices y se recalculaban las normales en la CPU en cada cuadro.
+  - Arreglos de cámara:
+    - Al salir de la tienda de Saúl (etapa «piedras») la cámara quedaba adentro de la carpa y la pantalla se veía toda violeta. Ahora `clearSolids` acerca la cámara y la sube cuando una carpa, una casa o una roca grande (radio de 1 m o más) queda en medio.
+    - Bajo el terebinto, junto al arroyo, la cámara quedaba dentro de la copa y la pantalla se llenaba de hojas. Ahora la copa que tiene la cámara adentro se oculta (`canopyCull`) y vuelve al salir.
+  - Pendiente: al salir de la tienda, Saúl queda grande en primer plano un momento. Las personas no cuentan como obstáculo para la cámara.
+  - `autoplayAll`: los 4 niveles completos.
+  - Sigue: C4.
+- 2026-12-12 08:40 — C4 — Hecha.
+  - Ya estaban: ojos, manos, respiración y brazos que se balancean.
+  - Agregado:
+    - blanco de los ojos y cejas;
+    - barba con bigote y patillas;
+    - parpadeo cada 3–6 s;
+    - la cabeza gira hacia David cuando está a menos de 6 m (hasta ±57°) y asiente un poco si hay un diálogo abierto (`setFocus` en Game).
+  - Los párpados son una malla aparte que solo se dibuja durante el parpadeo, y solo a menos de 14 m. Los draw calls quedaron igual: 135 apuntando con la honda.
+  - Nuevo atajo de prueba: `__game.cam(yaw, pitch)` gira la cámara.
+  - `autoplayAll`: los 4 niveles completos.
+  - Sigue: C5.
+- 2026-12-12 09:00 — C5 — Hecha.
+  - Ya estaban:
+    - casco de bronce, coraza, grebas;
+    - lanza grande con punta de hierro (17:7);
+    - escudero con el escudo delante (17:7, 41).
+  - Agregado: cota de escamas en relieve (17:5), cuatro hileras alternadas fusionadas en el torso. No suma draw calls.
+  - No agregado: lo que lleva «entre sus hombros» (17:6). Unas traducciones dicen jabalina de bronce y la RV1909 dice escudo. Queda para el cotejo de E2, para no contradecir el texto que cita el juego.
+  - Escala: 1,95 veces la de David. Si David mide 1,6 m, Goliat da unos 3,1 m; el texto da unos 2,9 m. Se deja así porque David es joven.
+  - Sigue: C6.
+- 2026-12-12 09:25 — C6 — Hecha.
+  - Melena en dos capas: una exterior más oscura que cae sobre el cuello, una gola bajo la cara y 9 mechones alrededor.
+  - Los ojos ya estaban.
+  - Huellas: `Fx.print` usa una `InstancedMesh` de 18 instancias que se reciclan. Cada huella se achica y desaparece a los 3 s. Durante la persecución se dejaron 44, con 6 a la vez como máximo.
+  - Polvo al correr: `Fx.kick`, apagado en gama baja.
+  - Arreglo menor: `Fx.dust` ya no crea arreglos por partícula.
+  - Nivel 1 completo en el recorrido automático: 71 s, sin trabas.
+  - Sigue: C7.
+- 2026-12-12 09:55 — C7 — Hecha.
+  - Olivo y terebinto con siluetas distintas:
+    - olivo: tronco corto, grueso y retorcido, copa baja y aplastada;
+    - terebinto: tronco más alto, copa ancha y abierta.
+  - Retamas (`broom`): matas de varas en abanico, una `InstancedMesh` por mapa (+1 draw call). Hay 26–40 por mapa, menos en gama baja.
+  - Viento: el pasto, las copas y las retamas se mecen en el vertex shader. Usan materiales propios (`swaying`), así no se toca el `mat()` compartido; cada instancia tiene su fase según la posición, y el reloj va en `setWind`.
+  - Las sombras no se mecen: la diferencia no se nota.
+  - Sin errores de shader en la consola. `autoplayAll`: los 4 niveles completos.
+  - Sigue: C8.
+- 2026-12-12 10:20 — C8 — Hecha (`src/world/ambient.ts`).
+  - Humo de la fogata del campamento de Israel: 18 partículas recicladas que suben y se las lleva el viento.
+  - Tres pájaros lejanos en círculo que aletean de a ratos (1 draw call) en los 3 mapas.
+  - Ocho mariposas cerca del redil, en Belén.
+  - Polvo bajo los pies de David al caminar rápido (`setWalker`).
+  - No hay escenas de noche, así que no hacen falta antorchas.
+  - En gama baja solo quedan los pájaros. En total suma 2–4 draw calls por mapa y ningún objeto nuevo por cuadro.
+  - Para probarlo hay que poner la calidad en «Alta» (con el panel oculto, la automática baja a ahorro).
+  - Con calidad alta, `autoplayAll` completa los 4 niveles y la consola no muestra errores.
+  - Sigue: C9.
+- 2026-12-12 10:50 — C9 — Hecha.
+  - Retratos en SVG (`src/game/portrait.ts`) dibujados a partir del mismo `Look` de cada personaje: túnica, piel, pelo, barba, casco (de bronce con penacho en Goliat), plumas filisteas, corona, capa y coraza.
+  - El narrador tiene un rollo. Cada retrato se dibuja una sola vez y se guarda.
+  - Todos los que hablan en el episodio tienen retrato (`src/content/retratos.ts`).
+  - En teléfonos el retrato estaba oculto (`max-width: 560px`). Ahora va chico, de 34 px, junto al nombre, y el texto sigue usando todo el ancho.
+  - Revisados los 13 retratos en una lámina de prueba.
+  - Visto al pasar: en la etapa «saul» del nivel 4, los árboles del campamento tapan a David desde la cámara. Queda para C11.
+  - Sigue: C10.
+- 2026-12-12 11:20 — C10 — Hecha.
+  - En el título, la cámara ya no da vueltas por arriba: muestra a David de espaldas, mirando hacia el sol (`SunRig.dir`), con un vaivén muy lento.
+  - La cámara va a la altura de su cabeza y mira un poco hacia abajo, así David queda en el tercio de arriba, sobre el título. En pantallas más bajas mira un poco más hacia abajo (según `camera.aspect`).
+  - Partida nueva (nivel 1, al atardecer): sol, lomas y David a contraluz. En 375×812 queda bien. En 360×640 David roza la línea «1 Samuel 17», pero el texto se lee.
+  - La tipografía Marcellus ya estaba aplicada.
+  - Sigue: C11.
+- 2026-12-12 11:40 — C11 — Hecha.
+  - La cámara no entra en carpas, casas ni rocas grandes (`clearSolids`, que se agregó en C2/C3).
+  - Las copas que tienen la cámara adentro, o que se cruzan entre la cámara y David, se ocultan (`canopyCull`) y queda solo el tronco.
+  - Comprobado en la etapa «saul» del nivel 4: antes los árboles del campamento tapaban a David, ahora se lo ve. También bajo el terebinto del arroyo.
+  - Los cambios de toma ya se suavizaban (`rate` de cada toma), así que no se tocaron. El mirador del nivel 3 y la salida del nivel 2 no tienen obstáculos entre la cámara y David.
+  - Queda: las personas no cuentan como obstáculo (Saúl en primer plano al salir de la tienda).
+  - `autoplayAll`: los 4 niveles completos.
+  - Sigue: C12.
+- 2026-12-12 13:00 — C12 — Bloque C cerrado.
+  - Mediciones en `docs/rendimiento.md`: entre −4 y +13 draw calls según la vista. La pelea con el león quedó por debajo del bloque B al fusionar sus piezas.
+  - Capturas en `docs/capturas/` (antes y después donde había, todas de menos de 35 kB).
+  - Caché del service worker: `honda-v13`.
+  - PR del bloque C, apilado sobre #7.
+  - Sigue: bloque D (sonido), en la rama `claude/d-sonido`.
 

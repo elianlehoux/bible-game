@@ -3,7 +3,11 @@ import * as THREE from 'three';
 /** Sol bajo del oeste: luz de tarde que ilumina a Goliat de frente cuando David lo mira. */
 export const SUN = new THREE.Vector3(-0.62, 0.36, 0.42).normalize();
 
-export interface SunRig { place(x: number, z: number): void }
+export interface SunRig {
+  /** Hacia dónde está el sol (para la toma del título). */
+  dir: THREE.Vector3;
+  place(x: number, z: number): void;
+}
 
 /** Hora del día de cada mapa: dirección del sol y colores del cielo. */
 export interface SkyOpts {
@@ -56,7 +60,9 @@ void main(){
   scene.fog = new THREE.Fog(o.fog ?? '#e8cfa2', 75, 270);
 
   // three.js usa unidades físicas: las intensidades van multiplicadas por π respecto del prototipo.
-  scene.add(new THREE.HemisphereLight('#cfe0ef', '#7d6c46', 0.62 * Math.PI));
+  // La luz de cielo toma un poco del color del cielo de esa hora: más fría a la mañana, más cálida al atardecer.
+  const skyTint = new THREE.Color('#cfe0ef').lerp(new THREE.Color(o.mid ?? '#cfe0ef'), 0.35);
+  scene.add(new THREE.HemisphereLight(skyTint, '#7d6c46', 0.62 * Math.PI));
   const sun = new THREE.DirectionalLight(o.sunColor ?? '#ffdcaa', (o.light ?? 1.7) * Math.PI);
   sun.castShadow = true;
   const size = lowEnd ? 1024 : 2048;
@@ -66,11 +72,42 @@ void main(){
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
+  // Montes lejanos en la bruma: dos anillos de cerros que tapan el borde del mapa contra el cielo. Siguen a David,
+  // como el sol, para estar siempre en el horizonte. Sin luz ni niebla: el color ya es el de la distancia.
+  const fogC = new THREE.Color(o.fog ?? '#e8cfa2'), haze = new THREE.Color('#6f7a8c');
+  const far = ridge(420, 30, 70, fogC.clone().lerp(haze, 0.16));
+  const near = ridge(330, 14, 42, fogC.clone().lerp(haze, 0.3));
+  scene.add(far, near);
+
   return {
+    dir: SUN_DIR,
     // La sombra sigue al jugador para gastar el mapa de sombras solo donde se ve.
     place(x, z) {
       sun.position.set(x + SUN_DIR.x * 90, SUN_DIR.y * 90, z + SUN_DIR.z * 90);
       sun.target.position.set(x, 0, z);
+      far.position.set(x, 0, z);
+      near.position.set(x, 0, z);
     },
   };
+}
+
+/** Anillo de cerros de radio `r`, con la cresta entre `lo` y `hi` metros de alto: una sola malla, sin luz. */
+function ridge(r: number, lo: number, hi: number, color: THREE.Color): THREE.Mesh {
+  const N = 120, pos: number[] = [], idx: number[] = [];
+  const ph = [Math.random() * 6, Math.random() * 6, Math.random() * 6];
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    // Suma de ondas que cierran la vuelta (frecuencias enteras), para que el anillo no tenga costura.
+    const k = 0.5 + 0.28 * Math.sin(a * 3 + ph[0]) + 0.15 * Math.sin(a * 7 + ph[1]) + 0.07 * Math.sin(a * 17 + ph[2]);
+    const h = lo + (hi - lo) * Math.min(1, Math.max(0, k));
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    pos.push(x, -40, z, x, h, z);
+    if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, fog: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false;
+  return m;
 }

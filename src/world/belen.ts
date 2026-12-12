@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { bake } from '../util/merge';
 import { vnoise, smooth, rand, distPaths } from '../util/math';
-import { createTerrainMesh, setGround, clampEllipse, type Collider, type Point, type World } from './ground';
+import { createTerrainMesh, setGround, clampEllipse, softEdge, patches, type Collider, type Point, type World } from './ground';
 import { createSky, ATARDECER, MANANA } from './sky';
-import { trees, rocks, bushes, grass, scatter, house, stoneWall, arc, type Spot } from './kit';
+import { createAmbient } from './ambient';
+import { trees, rocks, bushes, broom, grass, scatter, house, stoneWall, arc, type Spot } from './kit';
 import { mat, mesh } from '../util/materials';
 
 // Los campos de Belén, donde David cuida las ovejas de su padre (1 S 16:11; 17:15).
@@ -66,12 +67,15 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   createTerrainMesh(scene, {
     width: 240, depth: 220, height: heightBelen,
     color(c, x, y, z, slope, r) {
-      if (distPath(x, z) < 1.4 && y < 12) c.copy(PAL.path);
+      const dp = distPath(x, z);
+      if (dp < 1.4 && y < 12) c.copy(PAL.path);
       else if (slope > 0.42 || y > 13 + r * 3) c.copy(r < 0.5 ? PAL.rock : PAL.rockD);
       else if (z < -24 && y > 5 && Math.sin(y * 2.4) > 0.55) c.copy(PAL.terrace); // terrazas de cultivo junto al pueblo
       else {
         c.lerpColors(PAL.grassA, PAL.grassB, vnoise(x * 0.09, z * 0.09));
         c.lerp(PAL.dry, smooth(2, 12, y) * 0.7);
+        patches(c, x, z, PAL.rock, PAL.path, vnoise);
+        if (y < 12) softEdge(c, PAL.path, dp, 1.4, 1.1, r);
       }
     },
   });
@@ -117,6 +121,9 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   const wild: Spot[] = scatter(22, 600, () => [(rand() * 2 - 1) * 60, (rand() * 2 - 1) * 50], (x, z) => free(x, z, 2) && Math.hypot(x, z) > 18 && z > -18, 6);
   for (const t of wild) t.s = 0.8 + rand() * 0.5;
   trees(scene, wild, colliders);
+  const rt: Spot[] = scatter(lowEnd ? 16 : 26, 600, () => [(rand() * 2 - 1) * 60, (rand() * 2 - 1) * 50], (x, z) => free(x, z, 1) && Math.hypot(x, z) > 14, 3);
+  for (const b of rt) b.s = 0.55 + rand() * 0.45;
+  broom(scene, rt);
   const thicket = scatter(22, 300, () => [GUARIDA.x + (rand() * 2 - 1) * 9, GUARIDA.z + (rand() * 2 - 1) * 7], (x, z) => Math.hypot(x - GUARIDA.x + 3, z - GUARIDA.z - 3) > 3.2 && clear(x, z), 1.6);
   for (const b of thicket) b.s = 0.9 + rand() * 0.7;
   // Matorral cercano: una mata espesa del lado de afuera, para que el león salga de atrás.
@@ -132,9 +139,10 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   rocks(scene, rockList, colliders);
   grass(scene, lowEnd ? 900 : 1500, { cx: 0, cz: 0, rx: 50, rz: 44 }, (x, z, y) => distPath(x, z) > 1.3 && y < 11 && Math.hypot(x - REDIL.x, z - REDIL.z) > REDIL.r + 0.6);
 
+  const amb = createAmbient(scene, lowEnd, { birds: { x: 0, z: 0 }, butterflies: { x: REDIL.x - 6, z: REDIL.z - 4, r: 10 } });
   return {
     scene, height: heightBelen, colliders, sun,
     clamp: (x, z) => clampEllipse(x, z, BOUNDS.rx, BOUNDS.rz),
-    update() { /* sin animaciones propias */ },
+    update(t) { amb.update(t); },
   };
 }
