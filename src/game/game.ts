@@ -25,7 +25,7 @@ const NO_COLLIDERS: Collider[] = [];
 const GUIDE_BONUS = 1.6;
 const SAVE_KEY = 'honda.nivel';
 /** Clima de la música al empezar cada nivel. */
-const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 4: 'tension' };
+const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 4: 'camino' };
 
 /** Nivel más alto desbloqueado (se guarda en el navegador). */
 export function savedLevel(): number {

@@ -6,6 +6,9 @@
 export type Mood = 'campo' | 'camino' | 'tension' | 'silencio';
 
 const KEY = 'honda.musica';
+const VOL_KEY = 'honda.volumen';
+/** Pasos del control de volumen (se rota con cada toque). */
+export const VOL_STEPS = [1, 0.6, 0.3, 0];
 const D2 = 73.42;
 /** Semitonos desde Re de cada modo (dos octavas). */
 const DORICO = [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17, 19];
@@ -46,7 +49,11 @@ export class Music {
 
   constructor() {
     let off = false;
-    try { off = localStorage.getItem(KEY) === 'off'; } catch { /* sin almacenamiento */ }
+    try {
+      off = localStorage.getItem(KEY) === 'off';
+      const v = (localStorage.getItem(VOL_KEY) ?? '').split(',').map(Number);
+      if (v.length === 2 && v.every((x) => x >= 0 && x <= 1)) [this.musicVol, this.fxVol] = v;
+    } catch { /* sin almacenamiento */ }
     this.muted = off;
   }
 
@@ -93,6 +100,7 @@ export class Music {
   setVolumes(music: number, fx: number): void {
     this.musicVol = music;
     this.fxVol = fx;
+    try { localStorage.setItem(VOL_KEY, `${music},${fx}`); } catch { /* sin almacenamiento */ }
     if (!this.ac) return;
     this.master.gain.setTargetAtTime(0.55 * music, this.ac.currentTime, 0.1);
     this.fx.gain.setTargetAtTime(0.8 * fx, this.ac.currentTime, 0.1);
@@ -248,6 +256,8 @@ export class Music {
   setMood(m: Mood): void {
     if (m === this.mood) return;
     this.mood = m;
+    // Corta la frase en curso: el clima nuevo entra después de una pausa y no a mitad de una melodía.
+    this.phraseLeft = 0;
     if (!this.ac) return;
     const target = m === 'silencio' ? 0 : MOODS[m].drone;
     this.droneGain.gain.setTargetAtTime(target, this.ac.currentTime, 1.2);
