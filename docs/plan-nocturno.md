@@ -220,7 +220,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Lanza "como un rodillo de telar" con punta de hierro (17:7).
   - Escudero delante con el escudo (17:7, 41).
   - Revisar la escala: seis codos y un palmo, unos 2,9 m.
-- [ ] **C6. León.**
+- [x] **C6. León.**
   - Melena con más volumen (dos capas).
   - Ojos.
   - Polvo al correr.
@@ -570,4 +570,12 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - No agregado: lo que lleva «entre sus hombros» (17:6). Unas traducciones dicen jabalina de bronce y la RV1909 dice escudo. Queda para el cotejo de E2, para no contradecir el texto que cita el juego.
   - Escala: 1,95 veces la de David. Si David mide 1,6 m, Goliat da unos 3,1 m; el texto da unos 2,9 m. Se deja así porque David es joven.
   - Sigue: C6.
+- 2026-12-12 09:25 — C6 — Hecha.
+  - Melena en dos capas: una exterior más oscura que cae sobre el cuello, una gola bajo la cara y 9 mechones alrededor.
+  - Los ojos ya estaban.
+  - Huellas: `Fx.print` usa una `InstancedMesh` de 18 instancias que se reciclan. Cada huella se achica y desaparece a los 3 s. Durante la persecución se dejaron 44, con 6 a la vez como máximo.
+  - Polvo al correr: `Fx.kick`, apagado en gama baja.
+  - Arreglo menor: `Fx.dust` ya no crea arreglos por partícula.
+  - Nivel 1 completo en el recorrido automático: 71 s, sin trabas.
+  - Sigue: C7.
 
