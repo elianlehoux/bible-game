@@ -247,7 +247,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Que no atraviese carpas ni casas (empujar hacia adelante si un colisionador queda entre David y la cámara).
   - Suavizar los cambios de toma en las escenas.
   - Revisar el desafío del nivel 4, el mirador del nivel 3 y la salida del nivel 2.
-- [ ] **C12. Cerrar el bloque.**
+- [x] **C12. Cerrar el bloque.**
   - Capturas antes y después de cada nivel en el PR, guardadas en `docs/capturas/` en tamaño chico (menos de 150 kB cada una).
   - Mediciones de `?perf`.
 
@@ -619,4 +619,10 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Queda: las personas no cuentan como obstáculo (Saúl en primer plano al salir de la tienda).
   - `autoplayAll`: los 4 niveles completos.
   - Sigue: C12.
+- 2026-12-12 13:00 — C12 — Bloque C cerrado.
+  - Mediciones en `docs/rendimiento.md`: entre −4 y +13 draw calls según la vista. La pelea con el león quedó por debajo del bloque B al fusionar sus piezas.
+  - Capturas en `docs/capturas/` (antes y después donde había, todas de menos de 35 kB).
+  - Caché del service worker: `honda-v13`.
+  - PR del bloque C, apilado sobre #7.
+  - Sigue: bloque D (sonido), en la rama `claude/d-sonido`.
 
