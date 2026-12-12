@@ -5,6 +5,7 @@ import '@fontsource/marcellus/400.css';
 import './styles.css';
 import * as THREE from 'three';
 import { PerfMeter } from './util/perf';
+import { VOL_STEPS } from './game/music';
 import { loadCalidad, saveCalidad, nextCalidad, looksLowEnd, NOMBRE } from './game/quality';
 import { Game, savedLevel, episodeDone } from './game/game';
 import { NIVELES } from './levels';
@@ -114,6 +115,20 @@ function main(): void {
   mb.addEventListener('click', () => {
     game.music.start();
     mb.setAttribute('aria-pressed', String(!game.music.toggle()));
+  });
+
+  // Volumen de la música y de los efectos, por separado: cada toque baja un paso (100, 60, 30, 0 %) y vuelve a empezar.
+  const mvb = $('musicVolBtn') as HTMLButtonElement, fvb = $('fxVolBtn') as HTMLButtonElement;
+  const pct = (v: number) => `${Math.round(v * 100)} %`;
+  const nextVol = (v: number) => VOL_STEPS[(VOL_STEPS.findIndex((x) => Math.abs(x - v) < 0.01) + 1) % VOL_STEPS.length];
+  const showVol = () => { mvb.textContent = `Música: ${pct(game.music.musicVol)}`; fvb.textContent = `Efectos: ${pct(game.music.fxVol)}`; };
+  showVol();
+  mvb.addEventListener('click', () => { game.music.setVolumes(nextVol(game.music.musicVol), game.music.fxVol); showVol(); });
+  fvb.addEventListener('click', () => {
+    game.music.start();
+    game.music.setVolumes(game.music.musicVol, nextVol(game.music.fxVol));
+    showVol();
+    game.music.balido(); // para oír el volumen nuevo
   });
 
   const fs = $('fsBtn') as HTMLButtonElement;

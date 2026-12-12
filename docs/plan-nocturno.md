@@ -253,7 +253,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque D — Sonido (rama `claude/d-sonido`). Todo generado con WebAudio, sin archivos de terceros.
 
-- [ ] **D1. Efectos.**
+- [x] **D1. Efectos.**
   - Zumbido de la honda que gira.
   - Golpe de piedra.
   - Rugido del león (ruido filtrado con envolvente).
@@ -262,10 +262,10 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Golpe del cayado.
   - Grito del ejército al caer Goliat (17:52).
   - Mezclar con la música existente (`src/game/music.ts`) y respetar el botón de silencio.
-- [ ] **D2. Música por escena.**
+- [x] **D2. Música por escena.**
   - Revisar que cada cambio de `mood` sea oportuno: tensión al aparecer el león y en el desafío, silencio en el instante del tiro, campo en la victoria.
   - Agregar un fundido suave entre climas si falta.
-- [ ] **D3. Volumen y accesibilidad.**
+- [x] **D3. Volumen y accesibilidad.**
   - Control separado de música y efectos en el título.
   - Sin sonido hasta el primer toque (política de los navegadores).
 
@@ -625,4 +625,28 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Caché del service worker: `honda-v13`.
   - PR del bloque C, apilado sobre #7.
   - Sigue: bloque D (sonido), en la rama `claude/d-sonido`.
+- 2026-12-12 13:05 — D1 — Hecha (rama `claude/d-sonido`, apilada sobre `claude/c-graficos`).
+  - Efectos en `Music` (WebAudio, sin archivos):
+    - pasos (con la armadura, más graves y con un tintineo de bronce);
+    - golpe del cayado;
+    - rugido del león (ruido grave con temblor);
+    - balidos de vez en cuando mientras se junta el rebaño;
+    - zumbido de la honda mientras gira;
+    - silbido al soltar la piedra;
+    - golpe de la piedra (hueco en el blanco, apagado en la tierra);
+    - caída del gigante;
+    - grito del ejército de Israel (17:52), que antes solo sonaba en el nivel 3.
+  - Los efectos van por su propio bus de volumen. El botón de silencio ahora actúa sobre la salida general, así que apaga la música y los efectos.
+  - Nuevo atajo de prueba `__game.sfx(nombre)`: los 8 efectos suenan sin errores.
+  - `autoplayAll`: los 4 niveles completos. En el nivel 1 hubo 2 trabas en una corrida: el león se mueve al azar y otras corridas dieron 0.
+- 2026-12-12 13:20 — D2 y D3 — Hechas. Bloque D cerrado.
+  - D2, música del nivel 4:
+    - antes era «tensión» todo el nivel;
+    - ahora es «camino» en el campamento y «tensión» cuando Goliat sale a desafiar y desde que David sale a su encuentro (etapa «gigante»);
+    - silencio en el instante del tiro (solo se oye la piedra), vuelve la tensión si falla y suena «campo» en la victoria.
+    - Los niveles 1 a 3 ya cambiaban bien (tensión con el león y con el grito, campo al vencerlo).
+  - D2, fundido entre climas: al cambiar de clima se corta la frase en curso, así el nuevo entra después de una pausa. El bordón ya tenía fundido.
+  - D3: botones «Música» y «Efectos» en el título, que rotan entre 100, 60, 30 y 0 %. Se guardan en `honda.volumen`, y al tocar «Efectos» suena un balido de prueba. El audio sigue sin arrancar hasta el primer toque. En el teléfono los tres ajustes ocupan dos líneas.
+  - Caché del service worker: `honda-v14`.
+  - PR apilado sobre el del bloque C.
 

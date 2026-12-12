@@ -52,6 +52,8 @@ h1, p { margin: 0; }
 .levels button { font: 600 0.85rem/1.15 var(--font-body); color: var(--ink); background: rgba(255, 248, 235, 0.12); border: 1px solid rgba(255, 248, 235, 0.35); border-radius: 22px; padding: 6px 12px; min-height: 44px; cursor: pointer; text-wrap: balance; }
 /* Calidad gráfica: discreto, debajo de los niveles, pero del tamaño del dedo. */
 .quality { font: 600 0.8rem var(--font-body); color: var(--ink-dim); background: none; border: 0; min-height: 44px; padding: 0 14px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.settings { display: flex; flex-wrap: wrap; justify-content: center; }
+.settings .quality { padding: 0 8px; }
 .quality:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 8px; }
 .levels button:disabled { opacity: 0.4; cursor: not-allowed; }
 .levels button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

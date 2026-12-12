@@ -1,3 +1,4 @@
+import type { Mood } from '../game/music';
 import * as THREE from 'three';
 import { H, type Point, type World, type Collider } from '../world/ground';
 import { mx, eastOfBed, BED_HALF } from '../world/valle/terreno';
@@ -35,6 +36,11 @@ export const nivel4: LevelDef = {
   resumen: 'Deja la carga, busca a tus hermanos y escucha al gigante. Convence al rey Saúl, junta cinco piedras lisas del arroyo y enfrenta a Goliat.',
   entrada: ENTRADA,
   create: (ctx) => new Valle(ctx),
+};
+
+/** Música de cada etapa (las que no figuran dejan la que estaba). */
+const STAGE_MOOD: Partial<Record<Stage, Mood>> = {
+  bagaje: 'camino', desafio: 'tension', preguntar: 'camino', gigante: 'tension',
 };
 
 class Valle implements Level {
@@ -93,6 +99,9 @@ class Valle implements Level {
 
   private setStage(s: Stage): void {
     this.stage = s;
+    // Clima de la música: el campamento suena a camino y el gigante, a tensión. La victoria vuelve al campo (ver `win`).
+    const m = STAGE_MOOD[s];
+    if (m) this.ctx.mood(m);
     this.updateQuest();
   }
 
@@ -437,6 +446,9 @@ class Valle implements Level {
     this.ammo--;
     this.updateQuest();
     this.sling.launch();
+    this.ctx.sound.lanzar();
+    // Silencio en el instante del tiro: solo se oye la piedra.
+    this.ctx.mood('silencio');
     this.ctx.hud.aim(null);
   }
 
@@ -449,13 +461,15 @@ class Valle implements Level {
     const pl = this.ctx.player;
     this.sling.setBasis(pl.x, pl.z, this.headPos(this.head));
     pl.person.armR.rotation.x = -2.7 + Math.sin(this.ctx.T * 13) * 0.25;
-    if (!this.sling.flying) { this.sling.showAiming(this.ctx.T); return; }
+    if (!this.sling.flying) { this.ctx.sound.honda(true); this.sling.showAiming(this.ctx.T); return; }
     const r = this.sling.step(dt, this.hitsBody);
     if (!r) return;
+    this.ctx.sound.piedra(r.kind === 'hit');
     if (r.kind === 'hit') return this.win(r.at);
     this.fx.dust(r.at.x, r.at.y, r.at.z, 10, 0.6);
     const msg: Record<MissReason, string> = { armor: AVISOS.coraza, high: AVISOS.alto, low: AVISOS.bajo, right: AVISOS.derecha, left: AVISOS.izquierda, long: AVISOS.largo };
     this.ctx.hud.toast(msg[r.reason] + (this.ammo > 0 ? AVISOS.quedan(this.ammo) : ''), 2.4, true);
+    this.ctx.mood('tension');
     this.later.add(0.6, () => {
       if (this.stage !== 'aim') return;
       this.ctx.hud.aim(AVISOS.apuntar);
@@ -486,6 +500,7 @@ class Valle implements Level {
     if (k >= 1 && !c.landed) {
       c.landed = true;
       this.ctx.shake(0.6);
+      this.ctx.sound.caida();
       // Cae hacia adelante, del lado de David.
       const gx = this.gpos.x + Math.sin(this.gyaw) * 3.5, gz = this.gpos.z + Math.cos(this.gyaw) * 3.5;
       this.fx.dust(gx, H(gx, gz) + 0.3, gz, 40, 2.2);
@@ -494,6 +509,8 @@ class Valle implements Level {
       c.spoke = true;
       this.say(D.victoria, () => {
         for (const n of this.npcs) { if (n.side === 'filisteo') n.flee = true; else n.p.armsUp = true; }
+        // Los de Israel y de Judá se levantan y gritan (1 S 17:52).
+        this.ctx.grito();
         this.escudero.flee = true;
         this.later.add(2.6, () => this.presentToSaul());
       });
