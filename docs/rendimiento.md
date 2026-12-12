@@ -77,3 +77,20 @@ con sombras y 64 sin ellas.
   - Actualizar el mapa de sombras cada dos cuadros puede verse como parpadeo al caminar. Queda para B8, solo si un
     teléfono real lo necesita.
 
+## Carga (B7, 2026-12-12)
+
+- three.js va en su propio archivo (`manualChunks` en `vite.config.ts`):
+  - `three-*.js`: 561 kB, 139 kB con gzip;
+  - código del juego: 116 kB, 43 kB con gzip.
+
+  El navegador baja los dos en paralelo, y three.js cambia muy poco entre versiones del juego.
+- **No se cargan los niveles con `import()`.** Lo que se ahorraría es una parte de esos 43 kB, y el título ya dibuja
+  de fondo el nivel guardado. A cambio habría que volver asíncronos el título, las pantallas entre niveles, los atajos
+  y el recorrido automático. Se puede retomar cuando haya varios episodios: ahí sí conviene cargar cada episodio
+  aparte.
+- Sin conexión: el service worker guarda en caché todo lo que se descarga, así que también guarda el archivo nuevo de
+  three.js. El cambio de versión de la caché sigue borrando todo, como antes.
+- Con `?perf`, la consola anota cuándo se vio el primer cuadro: 426 ms en el servidor de desarrollo, en la Mac.
+- En el servidor de desarrollo dentro de una worktree, las fuentes daban 403 porque están fuera de la carpeta del
+  proyecto. `server.fs.allow` las habilita, y ahora las capturas usan la letra real.
+

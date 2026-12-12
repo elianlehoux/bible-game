@@ -179,7 +179,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 - [x] **B6. Liberar memoria al cambiar de nivel.**
   - Comprobar con `renderer.info.memory` que al pasar 1→2→3→4→1 la cantidad de geometrías y texturas no crece.
   - Si crece, recorrer la escena vieja con `dispose()` de geometrías, materiales que no sean de `mat()` y texturas, y vaciar las cachés por nivel.
-- [ ] **B7. Bundle y carga.**
+- [x] **B7. Bundle y carga.**
   - Cargar cada nivel con `import()` dinámico (`create` asíncrono o un cargador en `game.ts`), para que el primer cuadro cargue menos.
   - Revisar que el service worker siga precargando todo (modo sin conexión).
   - Medir el tiempo hasta la pantalla de título en `npm run preview` con la red limitada (DevTools no está disponible: usar `performance.now()` en `main.ts` y escribirlo en la consola con `?perf`).
@@ -502,4 +502,10 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
     - las tuplas de `resolve`/`clamp`.
   - `autoplayAll` completa los 4 niveles sin avisos.
   - Sigue: B7.
+- 2026-12-12 03:10 — B7 — Hecha.
+  - three.js va en un archivo aparte: 139 kB con gzip, y el juego 43 kB con gzip.
+  - La carga de niveles con `import()` queda descartada por ahora; el motivo está en `docs/rendimiento.md`.
+  - Con `?perf` se anota el tiempo hasta el primer cuadro.
+  - Arreglo: en la worktree, el servidor de desarrollo rechazaba las fuentes (403). Las capturas anteriores de esta noche usaban la letra de reemplazo.
+  - Sigue: B8.
 

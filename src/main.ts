@@ -124,13 +124,18 @@ function main(): void {
   // Calidad adaptativa: si en los primeros segundos de juego va lento, baja la resolución.
   let perfT = 0, perfFrames = 0, perfDone = false;
   let last = performance.now(), lastMeter = last;
+  let firstShown = false;
   const loop = (now: number) => {
     const rdt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const t0 = meter ? performance.now() : 0;
     game.update(rdt * game.timeScale, rdt);
     renderer.render(game.scene, camera);
-    if (meter) meter.frame((now - lastMeter) / 1000, performance.now() - t0);
+    if (meter) {
+      meter.frame((now - lastMeter) / 1000, performance.now() - t0);
+      // Cuánto tardó en verse el primer cuadro desde que se empezó a cargar la página.
+      if (!firstShown) { firstShown = true; console.info(`[perf] primer cuadro a los ${Math.round(performance.now())} ms`); }
+    }
     lastMeter = now;
     if (!perfDone && game.mode === 'play') {
       perfT += rdt;
