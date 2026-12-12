@@ -253,7 +253,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque D — Sonido (rama `claude/d-sonido`). Todo generado con WebAudio, sin archivos de terceros.
 
-- [ ] **D1. Efectos.**
+- [x] **D1. Efectos.**
   - Zumbido de la honda que gira.
   - Golpe de piedra.
   - Rugido del león (ruido filtrado con envolvente).
@@ -625,4 +625,18 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Caché del service worker: `honda-v13`.
   - PR del bloque C, apilado sobre #7.
   - Sigue: bloque D (sonido), en la rama `claude/d-sonido`.
+- 2026-12-12 13:05 — D1 — Hecha (rama `claude/d-sonido`, apilada sobre `claude/c-graficos`).
+  - Efectos en `Music` (WebAudio, sin archivos):
+    - pasos (con la armadura, más graves y con un tintineo de bronce);
+    - golpe del cayado;
+    - rugido del león (ruido grave con temblor);
+    - balidos de vez en cuando mientras se junta el rebaño;
+    - zumbido de la honda mientras gira;
+    - silbido al soltar la piedra;
+    - golpe de la piedra (hueco en el blanco, apagado en la tierra);
+    - caída del gigante;
+    - grito del ejército de Israel (17:52), que antes solo sonaba en el nivel 3.
+  - Los efectos van por su propio bus de volumen. El botón de silencio ahora actúa sobre la salida general, así que apaga la música y los efectos.
+  - Nuevo atajo de prueba `__game.sfx(nombre)`: los 8 efectos suenan sin errores.
+  - `autoplayAll`: los 4 niveles completos. En el nivel 1 hubo 2 trabas en una corrida: el león se mueve al azar y otras corridas dieron 0.
 

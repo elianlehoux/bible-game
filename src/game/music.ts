@@ -23,8 +23,18 @@ export class Music {
   private master!: GainNode;
   private wet!: GainNode;
   private droneGain!: GainNode;
+  /** Salida general (el botón de silencio actúa acá) y bus de efectos, con su propio volumen. */
+  private out!: GainNode;
+  private fx!: GainNode;
+  /** Zumbido de la honda mientras gira. */
+  private whirl: { src: AudioBufferSourceNode; g: GainNode } | null = null;
+  /** Volumen de la música y de los efectos, de 0 a 1 (D3). */
+  musicVol = 1;
+  fxVol = 1;
   private buffers = new Map<number, AudioBuffer>();
   private noise!: AudioBuffer;
+  /** Ruido más largo (2 s) para los efectos: el del pandero dura 0,2 s. */
+  private fxNoise!: AudioBuffer;
   private mood: Mood = 'campo';
   private next = 0;
   private step = 0;
@@ -46,9 +56,15 @@ export class Music {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     const ac = (this.ac = new Ctor());
+    this.out = ac.createGain();
+    this.out.gain.value = this.muted ? 0 : 1;
+    this.out.connect(ac.destination);
     this.master = ac.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.55;
-    this.master.connect(ac.destination);
+    this.master.gain.value = 0.55 * this.musicVol;
+    this.master.connect(this.out);
+    this.fx = ac.createGain();
+    this.fx.gain.value = 0.8 * this.fxVol;
+    this.fx.connect(this.out);
     // Eco suave, como de valle.
     const rev = ac.createConvolver();
     rev.buffer = this.impulse(2.4);
@@ -56,6 +72,7 @@ export class Music {
     this.wet.gain.value = 0.32;
     this.wet.connect(rev).connect(this.master);
     this.noise = this.makeNoise();
+    this.fxNoise = this.makeNoise(2);
     this.startDrone();
     this.next = ac.currentTime + 0.3;
     this.timer = window.setInterval(() => this.tick(), 200);
@@ -68,8 +85,164 @@ export class Music {
   toggle(): boolean {
     this.muted = !this.muted;
     try { localStorage.setItem(KEY, this.muted ? 'off' : 'on'); } catch { /* sin almacenamiento */ }
-    if (this.ac) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.55, this.ac.currentTime, 0.2);
+    if (this.ac) this.out.gain.setTargetAtTime(this.muted ? 0 : 1, this.ac.currentTime, 0.2);
     return this.muted;
+  }
+
+  /** Cambia el volumen de la música y de los efectos (0..1). */
+  setVolumes(music: number, fx: number): void {
+    this.musicVol = music;
+    this.fxVol = fx;
+    if (!this.ac) return;
+    this.master.gain.setTargetAtTime(0.55 * music, this.ac.currentTime, 0.1);
+    this.fx.gain.setTargetAtTime(0.8 * fx, this.ac.currentTime, 0.1);
+  }
+
+  // ---------- Efectos ----------
+  // Todos hechos con ruido y osciladores, sin archivos. Ninguno suena si no hay audio o está en silencio.
+
+  /** Ruido filtrado con envolvente: la base de pasos, golpes y rugidos. */
+  private burst(t: number, len: number, type: BiquadFilterType, freq: number, q: number, vel: number, attack = 0.005): GainNode {
+    const ac = this.ac!, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = this.fxNoise;
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vel, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(f).connect(g).connect(this.fx);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + len + 0.05);
+    return g;
+  }
+
+  private tone(t: number, len: number, type: OscillatorType, f0: number, f1: number, vel: number): void {
+    const ac = this.ac!, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(vel, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(this.fx);
+    o.start(t);
+    o.stop(t + len + 0.02);
+  }
+
+  private get live(): boolean { return !!this.ac && !this.muted && this.ac.state === 'running'; }
+
+  /** Un paso en la tierra. Con la armadura de Saúl, más grave y con un tintineo de bronce. */
+  paso(heavy = false): void {
+    if (!this.live) return;
+    const t = this.ac!.currentTime;
+    this.burst(t, heavy ? 0.16 : 0.09, 'lowpass', heavy ? 420 : 900, 0.7, heavy ? 0.32 : 0.16);
+    if (heavy) this.tone(t + 0.01, 0.12, 'triangle', 1900, 1500, 0.025);
+  }
+
+  /** Golpe seco de madera: el cayado contra el león. */
+  cayado(): void {
+    if (!this.live) return;
+    const t = this.ac!.currentTime;
+    this.burst(t, 0.12, 'bandpass', 950, 3, 0.6);
+    this.tone(t, 0.14, 'sine', 230, 120, 0.4);
+  }
+
+  /** Rugido del león: ruido grave con un temblor rápido, que sube y baja. */
+  rugido(): void {
+    if (!this.live) return;
+    const ac = this.ac!, t = ac.currentTime, len = 1.4;
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), am = ac.createGain();
+    const lfo = ac.createOscillator(), lfoAmt = ac.createGain();
+    src.buffer = this.fxNoise;
+    f.type = 'lowpass'; f.Q.value = 4;
+    f.frequency.setValueAtTime(220, t);
+    f.frequency.linearRampToValueAtTime(520, t + 0.45);
+    f.frequency.linearRampToValueAtTime(160, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(1.1, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    // Temblor de la garganta: modula el volumen unas 30 veces por segundo.
+    lfo.frequency.value = 31; lfoAmt.gain.value = 0.45; am.gain.value = 0.55;
+    lfo.connect(lfoAmt).connect(am.gain);
+    src.connect(f).connect(am).connect(g).connect(this.fx);
+    g.connect(this.wet);
+    this.tone(t, len * 0.8, 'sawtooth', 95, 60, 0.08);
+    src.start(t); lfo.start(t);
+    src.stop(t + len + 0.05); lfo.stop(t + len + 0.05);
+  }
+
+  /** Balido de oveja: una voz nasal con vibrato. */
+  balido(): void {
+    if (!this.live) return;
+    const ac = this.ac!, t = ac.currentTime, len = 0.55 + Math.random() * 0.2;
+    const o = ac.createOscillator(), vib = ac.createOscillator(), vAmt = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth';
+    const f0 = 330 + Math.random() * 120;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.linearRampToValueAtTime(f0 * 0.9, t + len);
+    vib.frequency.value = 7; vAmt.gain.value = f0 * 0.05;
+    vib.connect(vAmt).connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2.5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(f).connect(g).connect(this.fx);
+    o.start(t); vib.start(t);
+    o.stop(t + len + 0.05); vib.stop(t + len + 0.05);
+  }
+
+  /** Zumbido de la honda que gira sobre la cabeza: ruido que late con cada vuelta. Se prende y se apaga. */
+  honda(on: boolean): void {
+    if (!on || !this.live) {
+      if (this.whirl && this.ac) {
+        const w = this.whirl;
+        w.g.gain.setTargetAtTime(0.0001, this.ac.currentTime, 0.05);
+        w.src.stop(this.ac.currentTime + 0.3);
+      }
+      this.whirl = null;
+      return;
+    }
+    if (this.whirl) return;
+    const ac = this.ac!, t = ac.currentTime;
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), am = ac.createGain(), lfo = ac.createOscillator(), lAmt = ac.createGain();
+    src.buffer = this.fxNoise; src.loop = true;
+    f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4;
+    // Unas dos vueltas por segundo, como el brazo de David (ver nivel 4).
+    lfo.frequency.value = 2.1; lAmt.gain.value = 0.5; am.gain.value = 0.5;
+    lfo.connect(lAmt).connect(am.gain);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.setTargetAtTime(0.16, t, 0.15);
+    src.connect(f).connect(am).connect(g).connect(this.fx);
+    src.start(t); lfo.start(t);
+    src.onended = () => lfo.stop();
+    this.whirl = { src, g };
+  }
+
+  /** Suelta la piedra: un silbido corto que se aleja. */
+  lanzar(): void {
+    this.honda(false);
+    if (!this.live) return;
+    const ac = this.ac!, t = ac.currentTime;
+    const g = this.burst(t, 0.45, 'bandpass', 1800, 2, 0.22, 0.02);
+    void g;
+  }
+
+  /** La piedra que pega: en el blanco suena hueco y fuerte; en la tierra, apagado. */
+  piedra(hit: boolean): void {
+    if (!this.live) return;
+    const t = this.ac!.currentTime;
+    if (hit) {
+      this.tone(t, 0.35, 'sine', 160, 55, 0.7);
+      this.burst(t, 0.2, 'lowpass', 700, 1, 0.5);
+    } else {
+      this.burst(t, 0.14, 'lowpass', 600, 1, 0.35);
+    }
+  }
+
+  /** El gigante cae a tierra (1 S 17:49): un golpe grave y largo. */
+  caida(): void {
+    if (!this.live) return;
+    const t = this.ac!.currentTime;
+    this.tone(t, 0.9, 'sine', 70, 32, 0.9);
+    this.burst(t, 0.8, 'lowpass', 300, 0.8, 0.7, 0.02);
   }
 
   setMood(m: Mood): void {
@@ -240,8 +413,8 @@ export class Music {
     return buf;
   }
 
-  private makeNoise(): AudioBuffer {
-    const ac = this.ac!, buf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.2), ac.sampleRate), d = buf.getChannelData(0);
+  private makeNoise(secs = 0.2): AudioBuffer {
+    const ac = this.ac!, buf = ac.createBuffer(1, Math.floor(ac.sampleRate * secs), ac.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return buf;
   }

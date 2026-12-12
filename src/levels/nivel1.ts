@@ -94,6 +94,7 @@ class Pastor implements Level {
   private lion: Lion;
   private lionMode: LionMode = 'hidden';
   private lionT = 0;
+  private bleat = 2;
   private lionWp = 0;
   private pounceDir = new THREE.Vector3();
   private pounceLeft = 0;
@@ -275,6 +276,11 @@ class Pastor implements Level {
       this.stagger = Math.max(0, this.stagger - dt * 2.6);
     }
     this.updateFlock(dt);
+    // Un balido de vez en cuando mientras se junta el rebaño.
+    if ((this.bleat -= dt) <= 0) {
+      this.bleat = 5 + rand() * 7;
+      if (this.stage === 'juntar' || this.stage === 'volver') this.ctx.sound.balido();
+    }
     this.updateLion(dt);
     this.updateRing();
     this.fx.update(dt);
@@ -594,6 +600,7 @@ class Pastor implements Level {
   private setLion(m: LionMode): void {
     this.lionMode = m;
     this.lionT = 0;
+    if (m === 'roar') this.ctx.sound.rugido();
     if (m === 'stalk') { this.stalkFor = 1.4 + rand() * 1.2; this.stalkSide = rand() < 0.5 ? -1 : 1; }
   }
 
@@ -608,6 +615,7 @@ class Pastor implements Level {
       this.world.scene.attach(lamb.g);
       L.carry = false;
       L.hurt = 1;
+      this.ctx.sound.cayado();
       // Cae a un costado, fuera de la línea del duelo.
       const sx = Math.cos(L.g.rotation.y), sz = -Math.sin(L.g.rotation.y);
       lamb.g.position.set(p.x + sx * 2.6, 0, p.z + sz * 2.6);
@@ -655,6 +663,7 @@ class Pastor implements Level {
     this.ctx.slow(0.35);
     this.fx.dust(p.x, p.y + 0.8, p.z, 14, 0.9);
     L.hurt = 1;
+    this.ctx.sound.cayado();
     L.crouch = 0;
     L.leap = 0;
     p.y = H(p.x, p.z);

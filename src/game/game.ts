@@ -152,8 +152,11 @@ export class Game {
       snapCamera: () => this.snapCamera(),
       mood: (m) => this.music.setMood(m),
       grito: () => this.music.grito(),
+      sound: this.music,
     };
   }
+
+  private stepHalf = 0;
 
   get timeScale(): number { return this.slowT > 0 ? 0.28 : 1; }
   get levelNumber(): number { return this.def?.n ?? 0; }
@@ -162,6 +165,7 @@ export class Game {
 
   /** Construye el nivel n (sin empezarlo). En la pantalla de título se ve de fondo. */
   load(n: number): void {
+    this.music.honda(false);
     if (this.level) { forgetPeople(); forgetCanopies(); disposeScene(this.scene); }
     this.def = NIVELES[n - 1];
     this.dialog.close();
@@ -299,6 +303,12 @@ export class Game {
     pl.p.g.position.set(pl.x, H(pl.x, pl.z), pl.z);
     pl.p.g.rotation.y = pl.yaw;
     animatePerson(pl.p, pl.moving, dt, this.T);
+    // Un paso cada medio ciclo de las piernas. Con la armadura (más lento) suenan pesados.
+    const half = Math.floor(pl.p.phase / Math.PI);
+    if (half !== this.stepHalf) {
+      this.stepHalf = half;
+      if (pl.moving > 0.1) this.music.paso(pl.speed < 0.8);
+    }
   }
 
   /**
@@ -568,6 +578,8 @@ export class Game {
       },
       skipDialog: () => { for (let i = 0; i < 40 && self.dialog.open; i++) self.dialog.advance(), self.dialog.advance(); },
       level$: () => self.level,
+      /** Prende el audio y toca un efecto, para probarlo: `sfx('rugido')`. */
+      sfx: (n: 'paso' | 'cayado' | 'rugido' | 'balido' | 'lanzar' | 'piedra' | 'caida' | 'grito') => { self.music.start(); if (n === 'piedra') self.music.piedra(true); else self.music[n](); return self.music.state; },
       /** La escena, para inspeccionarla desde la consola. */
       scene: () => self.scene,
       /** Gira la cámara de exploración (para capturas desde un lado elegido). */

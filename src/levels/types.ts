@@ -3,7 +3,10 @@ import type { World, Collider, Point } from '../world/ground';
 import type { Look, Person } from '../actors/person';
 import type { Hud } from '../game/hud';
 import type { Dialog } from '../game/dialog';
-import type { Mood } from '../game/music';
+import type { Mood, Music } from '../game/music';
+
+/** Efectos de sonido que pueden pedir los niveles. */
+export type Sounds = Pick<Music, 'paso' | 'cayado' | 'rugido' | 'balido' | 'honda' | 'lanzar' | 'piedra' | 'caida'>;
 
 /** Algo con lo que el jugador puede interactuar si está cerca (hablar, recoger, etc.). */
 export interface Target {
@@ -75,6 +78,8 @@ export interface LevelCtx {
   mood(m: Mood): void;
   /** Grito de guerra de un ejército, de lejos. */
   grito(): void;
+  /** Efectos de sonido. */
+  readonly sound: Sounds;
 }
 
 export interface Level {
