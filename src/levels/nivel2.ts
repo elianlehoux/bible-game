@@ -7,6 +7,7 @@ import { DAVID, DAVID_CARGA, ISAI, PASTOR } from '../content/comun';
 import { DIALOGOS as D, MISIONES, ITEMS, AVISOS, ENTRADA } from '../content/nivel2';
 import { lerpAngle, rand } from '../util/math';
 import { mat, mesh } from '../util/materials';
+import { Reuse } from '../util/pool';
 import type { CamShot, Level, LevelCtx, LevelDef, Target } from './types';
 
 type Stage = 'isai' | 'carga' | 'pastor' | 'partir' | 'fin';
@@ -64,6 +65,8 @@ class Encargo implements Level {
   /** Toma final: David sale por el camino del oeste (-1 = todavía no). */
   private endT = -1;
   private shot: CamShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), rate: 0.9 };
+  private cols = new Reuse<Collider>(() => ({ x: 0, z: 0, r: 0 }));
+  private tgts = new Reuse<Target>(() => ({ id: '', name: '', verb: '', x: 0, z: 0 }));
 
   constructor(private ctx: LevelCtx) {
     this.world = createBelen(ctx.lowEnd, 'manana');
@@ -89,7 +92,11 @@ class Encargo implements Level {
     this.ctx.dialog.say(D.intro);
   }
 
-  private got(): number { return this.items.filter((i) => i.got).length; }
+  private got(): number {
+    let n = 0;
+    for (const i of this.items) if (i.got) n++;
+    return n;
+  }
 
   private updateQuest(): void {
     const s = this.stage;
@@ -100,11 +107,20 @@ class Encargo implements Level {
   }
 
   targets(): Target[] {
-    const out: Target[] = [];
-    if (this.stage !== 'isai') out.push({ id: 'isai', name: 'Isaí', verb: 'Hablar', x: this.isai.x, z: this.isai.z });
-    if (this.pastor.p.g.visible) out.push({ id: 'pastor', name: 'Guarda', verb: 'Hablar', x: this.pastor.x, z: this.pastor.z });
-    if (this.stage === 'carga') for (const it of this.items) if (!it.got) out.push({ id: it.id, name: ITEMS.find((i) => i.id === it.id)!.nombre, verb: 'Tomar', x: it.g.position.x, z: it.g.position.z, y: 1.2, r: 1.9 });
+    const out = this.tgts.begin();
+    if (this.stage !== 'isai') this.tgt('isai', 'Isaí', 'Hablar', this.isai.x, this.isai.z);
+    if (this.pastor.p.g.visible) this.tgt('pastor', 'Guarda', 'Hablar', this.pastor.x, this.pastor.z);
+    if (this.stage === 'carga') {
+      for (let i = 0; i < this.items.length; i++) {
+        const it = this.items[i];
+        if (!it.got) this.tgt(it.id, ITEMS[i].nombre, 'Tomar', it.g.position.x, it.g.position.z, 1.2, 1.9);
+      }
+    }
     return out;
+  }
+  private tgt(id: string, name: string, verb: string, x: number, z: number, y?: number, r?: number): void {
+    const t = this.tgts.next();
+    t.id = id; t.name = name; t.verb = verb; t.x = x; t.z = z; t.y = y; t.r = r;
   }
 
   /** Isaí, después la carga, el guarda y al final la salida del pueblo. */
@@ -148,11 +164,13 @@ class Encargo implements Level {
   }
 
   colliders(): Collider[] {
-    const out: Collider[] = [{ x: this.isai.x, z: this.isai.z, r: 0.6 }];
-    if (this.pastor.p.g.visible) out.push({ x: this.pastor.x, z: this.pastor.z, r: 0.6 });
-    for (const s of this.flock) out.push({ x: s.g.position.x, z: s.g.position.z, r: 0.5 });
+    const out = this.cols.begin();
+    this.col(this.isai.x, this.isai.z, 0.6);
+    if (this.pastor.p.g.visible) this.col(this.pastor.x, this.pastor.z, 0.6);
+    for (const s of this.flock) this.col(s.g.position.x, s.g.position.z, 0.5);
     return out;
   }
+  private col(x: number, z: number, r: number): void { const c = this.cols.next(); c.x = x; c.z = z; c.r = r; }
 
   canMove(): boolean { return this.endT < 0; }
 

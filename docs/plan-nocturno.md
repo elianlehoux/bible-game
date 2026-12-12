@@ -170,7 +170,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Hacer que los objetos estáticos lejanos no proyecten sombra (`castShadow` solo cerca).
   - Evaluar `shadowMap.autoUpdate = false` con actualización cada 2 cuadros en gama baja.
   - Comparar capturas: que no se vea peor.
-- [ ] **B5. Objetos nuevos por cuadro.**
+- [x] **B5. Objetos nuevos por cuadro.**
   - Buscar `new THREE.Vector3`, `.clone()`, closures y arrays creados dentro de `update()` o `step()`:
     - `sling.ts` tiene 12 apariciones, revisar los `clone()` de `finish`;
     - niveles 1 y 4;
@@ -491,4 +491,15 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - `autoplayAll` completa los 4 niveles.
   - Al volver, el servidor de desarrollo estaba caído y hubo que reiniciarlo con preview_start "web".
   - Sigue: B5.
+- 2026-12-12 02:50 — B5 — Hecha.
+  - `targets()` y `colliders()` de los niveles 1, 2 y 4 rellenan listas reutilizadas (`src/util/pool.ts`, `Reuse`) en vez de crear objetos en cada cuadro.
+  - `resolve` ya no concatena los cientos de obstáculos del mundo con los del nivel en cada cuadro.
+  - `penned()` y `got()` cuentan sin `filter`.
+  - Los ids de las piedras se arman una sola vez.
+  - Game guarda una copia del objetivo al alcance, porque los objetos de `targets()` se reutilizan.
+  - Quedan sin tocar, por chicos y fuera del camino caliente:
+    - los `clone()` de `sling.finish`, que corren una vez por tiro;
+    - las tuplas de `resolve`/`clamp`.
+  - `autoplayAll` completa los 4 niveles sin avisos.
+  - Sigue: B7.
 

@@ -7,6 +7,7 @@ import { DAVID } from '../content/comun';
 import { DIALOGOS as D, MISIONES, AVISOS } from '../content/nivel1';
 import { lerpAngle, rand } from '../util/math';
 import { Fx } from '../game/fx';
+import { Reuse } from '../util/pool';
 import type { BotHint, CamShot, Level, LevelCtx, LevelDef, Target } from './types';
 
 type Stage = 'juntar' | 'leon' | 'perseguir' | 'pelea' | 'volver' | 'fin';
@@ -120,6 +121,7 @@ class Pastor implements Level {
   private fx: Fx;
   private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private shot: CamShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), rate: 2.5 };
+  private cols = new Reuse<Collider>(() => ({ x: 0, z: 0, r: 0 }));
 
   constructor(private ctx: LevelCtx) {
     this.world = createBelen(ctx.lowEnd, 'tarde');
@@ -151,7 +153,11 @@ class Pastor implements Level {
     this.ctx.dialog.say(D.intro);
   }
 
-  private penned(): number { return this.flock.filter((s) => s.state === 'pen').length; }
+  private penned(): number {
+    let n = 0;
+    for (const s of this.flock) if (s.state === 'pen') n++;
+    return n;
+  }
 
   private updateQuest(): void {
     const s = this.stage;
@@ -248,12 +254,13 @@ class Pastor implements Level {
   }
 
   colliders(): Collider[] {
-    const out: Collider[] = [];
-    for (const s of this.flock) if (s.state !== 'carried') out.push({ x: s.g.position.x, z: s.g.position.z, r: s.lamb ? 0.35 : 0.55 });
+    const out = this.cols.begin();
+    for (const s of this.flock) if (s.state !== 'carried') this.col(s.g.position.x, s.g.position.z, s.lamb ? 0.35 : 0.55);
     const solid = this.lion.g.visible && (this.lionMode === 'flee' || this.lionMode === 'bay');
-    if (solid) out.push({ x: this.lion.g.position.x, z: this.lion.g.position.z, r: 1.0 });
+    if (solid) this.col(this.lion.g.position.x, this.lion.g.position.z, 1.0);
     return out;
   }
+  private col(x: number, z: number, r: number): void { const c = this.cols.next(); c.x = x; c.z = z; c.r = r; }
 
   // ---------- Ciclo ----------
 
