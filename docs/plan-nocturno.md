@@ -665,7 +665,7 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Las dos líneas del plan («cuarenta días» y lo que Goliat lleva entre los hombros) se revisaron y no hubo que cambiar nada. La primera está bien citada; lo segundo es una omisión del modelo que no contradice ninguna versión.
   - Para el usuario: decidir si se deja «Esa noche, ninguna oveja se perdió» (cierre del nivel 1, sin referencia) y si se suma 17:47 al diálogo final.
   - Caché del service worker: `honda-v15`.
-- 2026-12-12 13:20 — F0 — Hecha (rama `claude/f0-episodios`, apilada sobre `claude/e-textos`).
+- 2026-12-12 13:09 — F0 — Hecha (rama `claude/f0-episodios`, apilada sobre `claude/e-textos`).
   - Archivos:
     - `EPISODIOS` en `src/levels/index.ts`, con los tipos `Episodio` y `Final`;
     - los datos del episodio 1 (título, referencia, descripción, climas de la música por nivel y la pantalla final, que antes era `FINAL` en `comun.ts`) en `src/content/episodio1.ts`;
