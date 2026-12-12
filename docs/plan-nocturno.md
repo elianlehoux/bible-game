@@ -191,7 +191,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 
 ### Bloque C — Gráficos (rama `claude/c-graficos`). Después de cada tarea, mirar `?perf`: no perder más de 10 % de fps.
 
-- [ ] **C1. Luz y cielo por hora.**
+- [x] **C1. Luz y cielo por hora.**
   - Hoy hay tres cielos: tarde (nivel 1), mañana (nivel 2), amanecer (nivel 3); el nivel 4 usa otro.
   - Revisar que la hora coincida con el texto:
     - 17:20: «se levantó de mañana»;
@@ -523,4 +523,17 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Caché del service worker: `honda-v12`.
   - PR del bloque B, apilado sobre el del bloque A (#6).
   - Sigue: bloque C (rama `claude/c-graficos`), empezando por C1.
+- 2026-12-12 07:30 — C1 — Hecha.
+  - Horas cotejadas con el texto:
+    - nivel 1, atardecer;
+    - nivel 2, mañana (17:17);
+    - nivel 3, madrugada (17:20, «de madrugada»);
+    - nivel 4, el mismo día con sol del oeste.
+    No hizo falta cambiarlas.
+  - Montes lejanos en la bruma: dos anillos de cerros sin luz que siguen a David y tapan el borde del mapa contra el cielo. Cuestan 2 draw calls y 480 triángulos.
+  - La luz de cielo (hemisférica) toma el tono del cielo de cada hora.
+  - El medidor `?perf` pasó arriba a la derecha, porque tapaba la narración.
+  - No se tocó la exposición por nivel: con las capturas no hizo falta.
+  - `autoplayAll` completa los 4 niveles; en el nivel 4 sigue la traba de siempre, cerca de (−22.6, −21.5).
+  - Sigue: C2.
 
