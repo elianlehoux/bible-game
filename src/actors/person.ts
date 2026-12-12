@@ -113,6 +113,8 @@ const GEO = {
   shaft: new THREE.CylinderGeometry(0.03, 0.03, 2.6, 5),
   bigShaft: new THREE.CylinderGeometry(0.065, 0.065, 3.2, 6),
   tip: new THREE.ConeGeometry(0.06, 0.24, 4),
+  armor: new THREE.CylinderGeometry(0.34, 0.5, 0.78, 8),
+  scale: new THREE.BoxGeometry(0.11, 0.13, 0.025),
 };
 const EYE = mat('#1a1410');
 const WHITE = mat('#ece6da');
@@ -167,7 +169,17 @@ export function createPerson(scene: THREE.Scene, o: Look, x: number, z: number, 
     .add(GEO.body, tunic, 0, 1.2, 0)
     .add(GEO.belt, mat(o.belt ?? '#5a3b22'), 0, 1.15, 0)
     .add(GEO.shoulder, tunic, 0, 1.66, 0, 0, 0, 0, 1, 0.6, 1);
-  if (o.armor) torso.add(new THREE.CylinderGeometry(0.34, 0.5, 0.78, 8), BRONZE, 0, 1.36, 0);
+  if (o.armor) {
+    torso.add(GEO.armor, BRONZE, 0, 1.36, 0);
+    // Cota de malla de escamas (1 S 17:5): cuatro hileras de escamas en relieve, alternadas, sobre la coraza.
+    for (let row = 0; row < 4; row++) {
+      const y = 1.06 + row * 0.17, rad = 0.49 - row * 0.042;
+      for (let i = 0; i < 12; i++) {
+        const a = ((i + (row % 2) * 0.5) / 12) * Math.PI * 2;
+        torso.add(GEO.scale, BRONZE, Math.sin(a) * rad, y, Math.cos(a) * rad, -0.2, a, 0);
+      }
+    }
+  }
   if (o.cape) torso.add(new THREE.BoxGeometry(0.72, 1.15, 0.06), mat(o.cape), 0, 1.2, -0.33);
   if (o.bag) torso.add(new THREE.BoxGeometry(0.24, 0.28, 0.12), mat('#6e4a2c'), 0.36, 1.0, 0.1);
   if (o.sack) {

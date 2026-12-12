@@ -214,7 +214,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Barba con volumen.
   - Al hablar, la cabeza se mueve un poco y mira al interlocutor.
   - Revisar en los 4 niveles que no quede nada flotando.
-- [ ] **C5. Goliat según el texto.**
+- [x] **C5. Goliat según el texto.**
   - Casco de bronce, cota de malla con escamas (relieve en la coraza) (17:5).
   - Grebas de bronce y jabalina de bronce entre los hombros (17:6).
   - Lanza "como un rodillo de telar" con punta de hierro (17:7).
@@ -561,4 +561,13 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Nuevo atajo de prueba: `__game.cam(yaw, pitch)` gira la cámara.
   - `autoplayAll`: los 4 niveles completos.
   - Sigue: C5.
+- 2026-12-12 09:00 — C5 — Hecha.
+  - Ya estaban:
+    - casco de bronce, coraza, grebas;
+    - lanza grande con punta de hierro (17:7);
+    - escudero con el escudo delante (17:7, 41).
+  - Agregado: cota de escamas en relieve (17:5), cuatro hileras alternadas fusionadas en el torso. No suma draw calls.
+  - No agregado: lo que lleva «entre sus hombros» (17:6). Unas traducciones dicen jabalina de bronce y la RV1909 dice escudo. Queda para el cotejo de E2, para no contradecir el texto que cita el juego.
+  - Escala: 1,95 veces la de David. Si David mide 1,6 m, Goliat da unos 3,1 m; el texto da unos 2,9 m. Se deja así porque David es joven.
+  - Sigue: C6.
 
