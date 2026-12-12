@@ -205,7 +205,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 - [x] **C3. Agua.**
   - Hilo de agua del arroyo en `valle/` con un shader barato: desplazamiento de UV, brillo del sol y espuma en los bordes.
   - Comprobar en gama baja.
-- [ ] **C4. Personajes más expresivos.**
+- [x] **C4. Personajes más expresivos.**
   - Ojos con pupila y cejas.
   - Parpadeo cada 3–6 s al azar.
   - Respiración en reposo (escala del torso ±1 %).
@@ -550,4 +550,15 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Pendiente: al salir de la tienda, Saúl queda grande en primer plano un momento. Las personas no cuentan como obstáculo para la cámara.
   - `autoplayAll`: los 4 niveles completos.
   - Sigue: C4.
+- 2026-12-12 08:40 — C4 — Hecha.
+  - Ya estaban: ojos, manos, respiración y brazos que se balancean.
+  - Agregado:
+    - blanco de los ojos y cejas;
+    - barba con bigote y patillas;
+    - parpadeo cada 3–6 s;
+    - la cabeza gira hacia David cuando está a menos de 6 m (hasta ±57°) y asiente un poco si hay un diálogo abierto (`setFocus` en Game).
+  - Los párpados son una malla aparte que solo se dibuja durante el parpadeo, y solo a menos de 14 m. Los draw calls quedaron igual: 135 apuntando con la honda.
+  - Nuevo atajo de prueba: `__game.cam(yaw, pitch)` gira la cámara.
+  - `autoplayAll`: los 4 niveles completos.
+  - Sigue: C5.
 

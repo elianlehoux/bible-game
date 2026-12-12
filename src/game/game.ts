@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { H, setGround, disposeScene, type Collider } from '../world/ground';
-import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, type Person, type Look } from '../actors/person';
+import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, setFocus, type Person, type Look } from '../actors/person';
 import { canopyCull, forgetCanopies } from '../world/kit';
 import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
@@ -243,6 +243,7 @@ export class Game {
     if (this.slowT > 0) this.slowT -= rdt;
     if (this.manualHold > 0) this.manualHold -= rdt;
     this.T += dt;
+    setFocus(this.pl.p, this.pl.x, this.pl.z, this.dialog.open);
     if (this.mode === 'play') {
       this.updatePlayer(dt, rdt);
       this.level.update(dt, rdt);
@@ -539,6 +540,8 @@ export class Game {
       level$: () => self.level,
       /** La escena, para inspeccionarla desde la consola. */
       scene: () => self.scene,
+      /** Gira la cámara de exploración (para capturas desde un lado elegido). */
+      cam: (yaw: number, pitch?: number) => { self.camYaw = yaw; if (pitch !== undefined) self.camPitch = pitch; },
       get music() { return self.music.state; },
       /** Avanza el juego s segundos en pasos de 1/30 (sirve con la pestaña oculta). */
       step: (s: number) => { for (let i = 0; i < s * 30; i++) self.tick((1 / 30) * self.timeScale, 1 / 30); },
