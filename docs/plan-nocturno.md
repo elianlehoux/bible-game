@@ -1,0 +1,433 @@
+# Plan de trabajo autónomo — "La honda de David" y episodios nuevos
+
+Escrito el viernes 11 de diciembre de 2026. Claude trabaja solo y se activa a las **2:05** y a las **7:10** del sábado 12, hasta agotar el uso disponible antes de las **16:00** del sábado.
+
+Este archivo es la **fuente de verdad** entre activaciones. Cada activación lo lee entero, retoma lo que quedó a medias y, al terminar cada tarea, lo actualiza (marca la casilla y escribe en la bitácora del final). Si se terminan todas las tareas, se agregan tareas nuevas al final con el mismo nivel de detalle.
+
+---
+
+## 0. Protocolo de cada activación (seguir en orden)
+
+1. **Ubicarse.**
+   - Trabajar solo en la worktree `.claude/worktrees/project-status-ee8866`, nunca en el checkout principal.
+   - Correr `git status -sb`, `git log --oneline -5`, `gh pr list --state all --limit 15`.
+   - Leer la **bitácora** del final de este archivo: la última entrada dice qué quedó a medias.
+2. **Retomar antes de empezar algo nuevo.**
+   - Si hay una tarea marcada `[~]` (en curso), terminarla primero.
+   - Si hay cambios sin commit en la worktree, revisarlos con `git diff`:
+     - si están bien, terminarlos y hacer commit;
+     - si no se entienden, hacer un commit WIP en la rama y anotarlo.
+   - **Nunca usar `git stash` sin nombre.**
+3. **Elegir la siguiente tarea.**
+   - Tomar la primera `[ ]` en el orden de la sección 3.
+   - Saltar las tareas marcadas *bloqueada* y anotar por qué.
+   - Marcarla `[~]` y escribir en la bitácora: «empiezo Xn».
+4. **Ramas y PR.**
+   - Cada **bloque** (A, B, C, …) va en su propia rama `claude/<bloque>-<tema>`, apilada sobre la rama del bloque anterior.
+   - La base inicial es `claude/plan-nocturno`, que sale de `claude/nivel4-revision` (PR #5).
+   - Si al despertar algún PR de la cadena #2–#5 ya está unido en `main`:
+     - hacer `git fetch`;
+     - rebasear la rama actual sobre `origin/main` solo si es trivial;
+     - si no lo es, seguir apilado y anotarlo.
+   - Un commit por tarea terminada. Los mensajes van en español, con el formato de los anteriores (`feat:`, `fix:`, `perf:`, `docs:`) y terminan con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+   - Al cerrar un bloque:
+     - hacer `git push -u origin <rama>`;
+     - abrir un PR con `gh pr create --base <rama del bloque anterior>`, con cuerpo en español y estas secciones: *Cambios*, *Mediciones* (si aplica), *Prueba*, la indicación «Unir en orden después de #N» y al final la línea `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+   - **No unir PRs.** El usuario los une a mano.
+5. **Ciclo de cada tarea.** No saltear pasos.
+   1. Leer el código afectado entero.
+   2. Jugar el tramo en el panel del navegador, en tamaño de teléfono (`resize_window` en `mobile`, 375×812), con `?debug`.
+   3. Anotar los problemas concretos, con medición (segundos, fps, draw calls) y una captura.
+   4. Arreglar.
+   5. Volver a jugar **todo** el nivel afectado de punta a punta y comprobar que llega al nivel siguiente.
+   6. Correr `npm run build`; tiene que pasar.
+   7. Subir el número de `const CACHE` en `public/sw.js` (va por `honda-v10`; el próximo es `honda-v11`). Se sube una vez por PR, no por commit.
+   8. Hacer el commit, marcar `[x]` en este archivo y escribir en la bitácora qué se midió, qué se cambió y qué quedó pendiente.
+6. **Al final de la activación**, o si se acerca el límite de uso:
+   - dejar todo en commit;
+   - escribir en la bitácora el estado exacto: rama, tarea, qué falta;
+   - volver el panel a `desktop`.
+7. **Reglas que no se rompen:**
+   - No poner claves de API en la app.
+   - No tomar como decidido nada que figure como "propuesto" en `docs/decisiones/`. Si una tarea necesita una decisión, escribir un ADR "propuesto" y seguir con otra tarea.
+   - No inventar versículos. Toda paráfrasis lleva libro, capítulo y versículo. Solo se usan traducciones de dominio público (RV1909, KJV, WEB).
+   - No interpretar doctrinalmente: contar lo que dice el texto.
+   - No usar recursos de terceros (audio, imágenes, modelos) sin una licencia clara. Lo preferido es lo generado por código.
+   - No tocar `.claude/` ni `AGENTS.md`, y no subirlos al repo.
+
+---
+
+## 1. Estándar de detalle (lo que el usuario fue pidiendo en las revisiones)
+
+Cada tarea se revisa contra esta lista antes de darla por terminada. Sale de las revisiones de los niveles 1 a 4.
+
+**Cómo se siente al jugar**
+- [ ] El movimiento no se siente "raro". Nada se teletransporta: los empujones y retrocesos son suaves. *(León, PR #2.)*
+- [ ] Las persecuciones y peleas tienen ritmo legible:
+  - una carrera inicial;
+  - una ventana de acción clara (el anillo cambia de color);
+  - un aviso si el jugador se apura ("espera");
+  - una consecuencia visible si falla.
+- [ ] Ninguna escena termina sola, al instante o sin que el jugador la vea. *(Caso del león que salía al lado de David.)*
+- [ ] Los tiempos muertos están medidos. Cada tramo tiene sus segundos en la bitácora y nada obliga a esperar más que lo que se camina. *(Nivel 3: el relato duraba 71 s para una caminata de 32 s.)*
+
+**Lo que se ve en pantalla**
+- [ ] La cámara no queda tapada por David, por árboles ni por lanzas; se usa una toma propia cuando hace falta. *(Pelea con el león; desafío de Goliat.)*
+- [ ] Ningún cartel tapa la acción importante: avisos (toasts), título del lugar, diálogos. *(Título "Campamento filisteo" sobre Goliat.)*
+- [ ] Los avisos no se acumulan en fila para salir después fuera de contexto; los de respuesta inmediata salen al instante. *(Piedras, tiro errado.)*
+- [ ] El texto de la misión dice siempre lo que pasa ahora: nada viejo y nada adelantado. *("Episodio completado" al pegar la piedra.)*
+- [ ] Lo que dice un cartel coincide con lo que se ve. *("David corre" con David quieto.)*
+- [ ] El personaje que se nombra en el texto está en la escena. *(Abner.)*
+- [ ] La flecha guía apunta a lo que corresponde en cada etapa.
+
+**Fidelidad al texto**
+- [ ] La historia va en el orden del texto bíblico. *(Encargo de Isaí, PR #3.)*
+- [ ] Las mecánicas salen de la historia, no son obstáculos arbitrarios.
+- [ ] Cada línea de narración o diálogo bíblico lleva su referencia, y la referencia es la correcta.
+
+**Rendimiento, terminación y prueba**
+- [ ] Se piensa en un teléfono de gama media:
+  - nada de objetos nuevos en cada cuadro;
+  - `mat()` compartido;
+  - `InstancedMesh` para lo repetido.
+- [ ] La música va con el clima de la escena (`campo`, `camino`, `tension`, `silencio`).
+- [ ] El nivel encadena bien con el siguiente: tarjeta de entrada, guardado y pantalla final.
+- [ ] Se probó en 375×812 con capturas. El panel se deja en `desktop` al terminar.
+
+---
+
+## 2. Recetas de prueba (copiar y pegar en `javascript_tool`)
+
+```js
+// Ayudantes (volver a definir después de cada recarga de Vite: tras editar, esperar 2,5 s)
+const g = window.__game;
+window.walkTo = (x, z, speed = 1, stop = 2.2) => { let t = 0; for (let i = 0; i < 2000; i++) { const p = g.player; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < stop || g.dialogOpen) break; const s = Math.min(d, 6.4 * speed / 30); g.teleport(p.x + dx / d * s, p.z + dz / d * s); g.step(1/30); t += 1/30; } return +t.toFixed(1); };
+window.adv = (until) => { const dl = g.level$().ctx.dialog; for (let i = 0; i < 60 && dl.open; i++) { if (until && document.getElementById('dlgName').textContent === until) break; dl.advance(); dl.advance(); } return document.getElementById('dlgName').textContent; };
+// Caminar con teclado (cuando importa pl.moving, por ejemplo la armadura del nivel 4)
+window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); /* g.step(...) */ window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+```
+
+- `g.play(n)` carga el nivel n sin tarjeta.
+- `g.step(s)` avanza s segundos de juego, en pasos de 1/30 s.
+- Los `setTimeout` del juego van en tiempo real: hay que esperar con `await new Promise(r => setTimeout(r, ms))`.
+- Antes de una captura, esperar 300–500 ms reales; si no, sale el cuadro anterior.
+- `g.info` muestra el estado del nivel (`debug()`). En el nivel 4: `g.info.aimAt(0, g.info.solve())` apunta y acierta.
+- La URL en la red local para probar en el teléfono es `http://192.168.1.87:5173`.
+
+---
+
+## 3. Tareas (en orden)
+
+Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con motivo).
+
+### Bloque A — Arranque y recorrido completo (rama `claude/a-recorrido`)
+
+- [ ] **A1. Estado de la cadena de PR.**
+  - Revisar si los PR #2–#5 se unieron.
+  - Si se unieron: rebasear `claude/plan-nocturno` sobre `origin/main`.
+  - Verificar que GitHub Pages publicó (`gh run list --workflow web.yml --limit 3`).
+- [ ] **A2. Recorrido automático en `?debug`.**
+  - Agregar `__game.autoplay(n)`: juega solo el nivel n con las recetas de la sección 2 (caminar a cada objetivo, pasar diálogos, ejecutar acciones, apuntar con `solve()`).
+  - Devuelve una tabla `{tramo, segundos}` y el estado final.
+  - Conviene que cada nivel exporte su "guion de prueba" desde `debug()` para que el recorrido no dependa de coordenadas copiadas.
+  - Sirve de prueba de humo después de cada cambio.
+  - Probar los 4 niveles y anotar los tiempos de cada tramo en la bitácora como **línea base**.
+- [ ] **A3. Pasada del episodio entero de corrido (1→4), como jugador nuevo.**
+  - Borrar `localStorage`, empezar desde la pantalla de título y pasar por las 4 tarjetas de entrada.
+  - Medir el tiempo total. La meta de la hoja de ruta es 10–15 min.
+  - Revisar:
+    - el guardado: cerrar a mitad del nivel 3 y volver;
+    - "Elegir nivel";
+    - "Jugar otra vez";
+    - el botón de música;
+    - la pantalla completa.
+  - Anotar cada cosa rara con captura y arreglar en esta misma tarea las que sean chicas.
+- [ ] **A4. Pantallas fuera del juego en el teléfono.**
+  - Revisar título, tarjetas y pantalla final en 375×812 y en 360×640 (teléfono chico).
+  - Comprobar que respetan las zonas seguras (`--safe-t`) y que ningún texto se corta.
+  - Comprobar que todos los botones miden al menos 44 px.
+
+### Bloque B — Rendimiento (rama `claude/b-rendimiento`). Medir antes y después de cada cambio.
+
+- [ ] **B1. Medidor en pantalla con `?perf`.**
+  - Una cajita con fps (promedio de 1 s), ms por cuadro, `renderer.info.render.calls`, `triangles`, `memory.geometries/textures` y la proporción de píxeles actual.
+  - Solo aparece con `?perf` y no crea objetos en cada cuadro: actualiza `textContent` cada 0,5 s.
+- [ ] **B2. Línea base.**
+  - Crear `docs/rendimiento.md` con una tabla por nivel: draw calls, triángulos, geometrías, texturas, fps en el panel.
+  - Anotar las vistas peores:
+    - nivel 4 con todo el valle a la vista;
+    - nivel 3 en el mirador;
+    - nivel 1 en la pelea.
+  - Registrar el tamaño del bundle: hoy 663 kB, 176 kB con gzip.
+- [ ] **B3. Personajes.**
+  - `src/actors/person.ts` crea unas 31 piezas `new THREE.*` por persona.
+  - Compartir las geometrías entre personas (caché por forma y tamaño) y los materiales con `mat()`.
+  - Evaluar unir las piezas rígidas del torso en una sola geometría por persona (`mergeGeometries`) y dejar sueltas solo las articulaciones animadas.
+  - Medir draw calls antes y después en el nivel 4, que tiene 12 personas o más.
+- [ ] **B4. Sombras.**
+  - Revisar `src/world/sky.ts`: mapa de 2048, o 1024 en gama baja.
+  - Ajustar la cámara de sombra para que siga a David con un encuadre justo.
+  - Hacer que los objetos estáticos lejanos no proyecten sombra (`castShadow` solo cerca).
+  - Evaluar `shadowMap.autoUpdate = false` con actualización cada 2 cuadros en gama baja.
+  - Comparar capturas: que no se vea peor.
+- [ ] **B5. Objetos nuevos por cuadro.**
+  - Buscar `new THREE.Vector3`, `.clone()`, closures y arrays creados dentro de `update()` o `step()`:
+    - `sling.ts` tiene 12 apariciones, revisar los `clone()` de `finish`;
+    - niveles 1 y 4;
+    - `game.ts`.
+  - Pasar a vectores reutilizables. `Array.filter/map` en `targets()` y `colliders()` también crea objetos en cada cuadro: usar listas reutilizadas.
+- [ ] **B6. Liberar memoria al cambiar de nivel.**
+  - Comprobar con `renderer.info.memory` que al pasar 1→2→3→4→1 la cantidad de geometrías y texturas no crece.
+  - Si crece, recorrer la escena vieja con `dispose()` de geometrías, materiales que no sean de `mat()` y texturas, y vaciar las cachés por nivel.
+- [ ] **B7. Bundle y carga.**
+  - Cargar cada nivel con `import()` dinámico (`create` asíncrono o un cargador en `game.ts`), para que el primer cuadro cargue menos.
+  - Revisar que el service worker siga precargando todo (modo sin conexión).
+  - Medir el tiempo hasta la pantalla de título en `npm run preview` con la red limitada (DevTools no está disponible: usar `performance.now()` en `main.ts` y escribirlo en la consola con `?perf`).
+- [ ] **B8. Calidad adaptable.**
+  - Hoy `lowEnd` mira el tamaño de pantalla y los núcleos, y baja la proporción de píxeles si el promedio cae de 40 fps.
+  - Agregar un segundo escalón: menos pasto (`grass` n × 0,6), sombras a 1024 y niebla más cercana.
+  - Agregar una opción en la pantalla de título: "Calidad: automática / alta / ahorro", guardada en `localStorage`.
+- [ ] **B9. Cerrar el bloque.** Repetir las mediciones de B2 en `docs/rendimiento.md` (antes y después) y correr el recorrido automático de A2 en los 4 niveles.
+
+### Bloque C — Gráficos (rama `claude/c-graficos`). Después de cada tarea, mirar `?perf`: no perder más de 10 % de fps.
+
+- [ ] **C1. Luz y cielo por hora.**
+  - Hoy hay tres cielos: tarde (nivel 1), mañana (nivel 2), amanecer (nivel 3); el nivel 4 usa otro.
+  - Revisar que la hora coincida con el texto:
+    - 17:20: «se levantó de mañana»;
+    - el nivel 4 sigue el mismo día.
+  - Agregar luz hemisférica de cielo y suelo si falta. Ajustar `toneMappingExposure` por nivel.
+  - Agregar un degradado de bruma en el horizonte que oculte el borde del mapa.
+- [ ] **C2. Terreno con más vida.**
+  - Variación de color por vértice (tierra, pasto seco, caliza) según pendiente y altura, sin texturas.
+  - Bordes del camino más suaves.
+  - Lecho del arroyo de Ela con cantos rodados chicos instanciados, que ayudan a que las 5 piedras lisas se lean como "elegidas entre muchas" (1 S 17:40).
+- [ ] **C3. Agua.**
+  - Hilo de agua del arroyo en `valle/` con un shader barato: desplazamiento de UV, brillo del sol y espuma en los bordes.
+  - Comprobar en gama baja.
+- [ ] **C4. Personajes más expresivos.**
+  - Ojos con pupila y cejas.
+  - Parpadeo cada 3–6 s al azar.
+  - Respiración en reposo (escala del torso ±1 %).
+  - Brazos que se balancean al caminar.
+  - Manos.
+  - Barba con volumen.
+  - Al hablar, la cabeza se mueve un poco y mira al interlocutor.
+  - Revisar en los 4 niveles que no quede nada flotando.
+- [ ] **C5. Goliat según el texto.**
+  - Casco de bronce, cota de malla con escamas (relieve en la coraza) (17:5).
+  - Grebas de bronce y jabalina de bronce entre los hombros (17:6).
+  - Lanza "como un rodillo de telar" con punta de hierro (17:7).
+  - Escudero delante con el escudo (17:7, 41).
+  - Revisar la escala: seis codos y un palmo, unos 2,9 m.
+- [ ] **C6. León.**
+  - Melena con más volumen (dos capas).
+  - Ojos.
+  - Polvo al correr.
+  - Huellas en el suelo durante la persecución, que se desvanecen en 3 s, con pocas instancias.
+- [ ] **C7. Vegetación.**
+  - Separar las siluetas de olivo (tronco retorcido, copa gris verdosa) y terebinto (copa ancha).
+  - Arbustos de retama.
+  - Movimiento con el viento en pasto y copas mediante el vertex shader de `InstancedMesh` (`onBeforeCompile`), con amplitud chica.
+- [ ] **C8. Ambiente.**
+  - Humo de las fogatas (sprites reciclados).
+  - Pájaros lejanos en vuelo circular (2–3 instancias).
+  - Polvo al caminar.
+  - Mariposas en Belén.
+  - Antorchas o brasas al anochecer si alguna escena es de noche.
+  - Todo con pocas instancias y desactivable en gama baja.
+- [ ] **C9. Retratos del diálogo.**
+  - Hoy el retrato es la inicial.
+  - Dibujar retratos simples en SVG o canvas, generados desde el mismo `Look` (color de túnica, piel, barba, casco, corona) para David, Isaí, Eliab, Saúl, Goliat, el narrador (un rollo) y los soldados.
+  - Sin imágenes externas.
+- [ ] **C10. Pantalla de título.**
+  - Composición más cuidada: David de espaldas mirando el valle al atardecer, y el título con la tipografía Marcellus ya incluida.
+  - Comprobar que se lea en 360 px.
+- [ ] **C11. Cámara.**
+  - Que no atraviese carpas ni casas (empujar hacia adelante si un colisionador queda entre David y la cámara).
+  - Suavizar los cambios de toma en las escenas.
+  - Revisar el desafío del nivel 4, el mirador del nivel 3 y la salida del nivel 2.
+- [ ] **C12. Cerrar el bloque.**
+  - Capturas antes y después de cada nivel en el PR, guardadas en `docs/capturas/` en tamaño chico (menos de 150 kB cada una).
+  - Mediciones de `?perf`.
+
+### Bloque D — Sonido (rama `claude/d-sonido`). Todo generado con WebAudio, sin archivos de terceros.
+
+- [ ] **D1. Efectos.**
+  - Zumbido de la honda que gira.
+  - Golpe de piedra.
+  - Rugido del león (ruido filtrado con envolvente).
+  - Balido de oveja.
+  - Pasos (más lentos con la armadura).
+  - Golpe del cayado.
+  - Grito del ejército al caer Goliat (17:52).
+  - Mezclar con la música existente (`src/game/music.ts`) y respetar el botón de silencio.
+- [ ] **D2. Música por escena.**
+  - Revisar que cada cambio de `mood` sea oportuno: tensión al aparecer el león y en el desafío, silencio en el instante del tiro, campo en la victoria.
+  - Agregar un fundido suave entre climas si falta.
+- [ ] **D3. Volumen y accesibilidad.**
+  - Control separado de música y efectos en el título.
+  - Sin sonido hasta el primer toque (política de los navegadores).
+
+### Bloque E — Texto bíblico de respaldo (rama `claude/e-textos`)
+
+- [ ] **E1. Traer el texto de la RV1909.**
+  - Bajar 1 Samuel 16, 17 y 18:1–5 de Wikisource (dominio público) y guardarlo en `docs/textos/1-samuel-rv1909.md`, con la URL de origen y la fecha de descarga.
+  - Si no se puede bajar, anotarlo como bloqueada y seguir.
+- [ ] **E2. Cotejar cada línea con referencia.**
+  - En `src/content/nivel1-4.ts`, comparar cada `L(..., ref)` con el versículo.
+  - Hacer una tabla en `docs/textos/cotejo-episodio1.md` con las columnas: línea del juego, referencia, ¿es fiel?, comentario.
+  - Corregir las referencias mal puestas y las paráfrasis que digan más que el texto. Hay que revisar en particular:
+    - «Ya van cuarenta días, mañana y tarde» (17:16);
+    - las cifras del soldado sobre el peso de la cota (17:5);
+    - «Eliab era alto» (16:7).
+  - Las líneas inventadas sin referencia (diálogos de ambiente) tienen que ser neutras y no poner palabras en boca de personajes bíblicos que contradigan el texto.
+- [ ] **E3. Omisiones conscientes.**
+  - Documentar en `docs/textos/cotejo-episodio1.md` qué se omite y por qué. Por ejemplo, 17:51 (la espada y la cabeza) y 17:54 se dejan fuera por la edad del público.
+  - Que el omitir no cambie el sentido.
+
+### Bloque F — Episodios nuevos (una rama por episodio)
+
+El proceso para cada episodio es obligatorio y en este orden:
+
+1. Texto en `docs/textos/`.
+2. Documento de diseño `docs/episodios/epN-<nombre>.md` con:
+   - beats numerados, cada uno con su versículo;
+   - niveles (3–5, de 2–4 min cada uno);
+   - mecánica de cada nivel, justificada por el texto;
+   - personajes con su `Look`;
+   - lugares;
+   - qué se omite y por qué;
+   - música por escena.
+3. Contenido en `src/content/epN/`.
+4. Mundo en `src/world/`.
+5. Lógica en `src/levels/epN/`.
+6. Prueba completa según la sección 1.
+7. PR.
+
+Cada nivel nuevo tiene que estar al nivel de detalle de los 4 actuales después de sus revisiones: guía, misión al día, tomas de cámara propias en las escenas, tiempos medidos y cierre que encadena.
+
+- [ ] **F0. Episodios en la arquitectura** (rama `claude/f0-episodios`).
+  - Hoy `NIVELES` es la lista de un solo episodio.
+  - Crear `EPISODIOS: { id, titulo, ref, niveles: LevelDef[], final }[]` en `src/levels/index.ts`.
+  - Mover `FINAL` de `comun.ts` dentro del episodio 1.
+  - Hacer el guardado por episodio en `localStorage`, migrando el guardado actual sin perder el progreso.
+  - En la pantalla de título, elegir el episodio y después el nivel.
+  - Ajustar la pantalla final para que lea el `final` del episodio.
+  - Comprobar que el episodio 1 queda exactamente igual (correr A2).
+  - El cambio de nombre del juego, si hiciera falta, **no se decide**: el título general sigue siendo "La honda de David" y se agrega un subtítulo por episodio. Escribir un ADR "propuesto" sobre el nombre de la colección.
+- [ ] **F1. Episodio 2 — «El ungido» (1 Samuel 16)** (rama `claude/f1-ungido`).
+  - **Por qué este:** reutiliza Belén, Isaí, Eliab, las ovejas y la música de campo, y cuenta lo que pasa *antes* de Goliat. Tiene dos mecánicas nuevas que salen del texto: elegir sin mirar la apariencia y tocar el arpa.
+  - **Beats propuestos** (ajustar al cotejar el texto):
+    1. **Samuel va a Belén** (16:1–5).
+       - Se juega como Samuel, con un becerro.
+       - Los ancianos del pueblo salen temerosos («¿Es pacífica tu venida?», 16:4).
+       - Samuel los santifica y llama a Isaí y a sus hijos al sacrificio.
+       - Mecánica: guiar al becerro por el camino hasta el pueblo (pastoreo suave, como las ovejas).
+    2. **Los hijos de Isaí** (16:6–10).
+       - Pasan siete hijos delante de Samuel, empezando por Eliab.
+       - Mecánica: al acercarse a cada hijo se ve su porte (alto, fuerte) y el jugador puede "ungir". Si elige por la apariencia, aparece el versículo 16:7, «el hombre mira lo que está delante de sus ojos, mas Jehová mira el corazón» (citar RV1909 textual), y sigue.
+       - No hay castigo: es para que se entienda el texto.
+       - Nombres que da el texto: Eliab, Abinadab, Samma (16:6–9). Los demás sin nombre (1 Cr 2:13–15 da más; no usarlo sin cotejar).
+    3. **Buscar a David al campo** (16:11–12).
+       - «¿Se han acabado los mozos?»; «Queda aún el menor, que apacienta las ovejas».
+       - Se juega como un siervo, o como Eliab enviado, que va al campo a buscar a David entre las ovejas (reusar el campo del nivel 1, de día).
+       - David vuelve: «rubio, de hermoso parecer y de buen aspecto» (16:12). Ajustar su `Look` si hace falta, sin cambiar el de los otros niveles.
+    4. **La unción** (16:13).
+       - Escena: Samuel toma el cuerno de aceite y lo unge en medio de sus hermanos.
+       - Plano cerrado y música suave.
+       - Narración: «desde aquel día en adelante el espíritu de Jehová tomó a David» (16:13). Citarlo textual, sin interpretarlo.
+    5. **El arpa ante Saúl** (16:14–23).
+       - Los siervos de Saúl buscan a alguien que toque el arpa. Uno recomienda a David, «hijo de Isaí de Belén, que sabe tocar» (16:18).
+       - Isaí lo manda con un asno cargado de pan, un odre de vino y un cabrito (16:20).
+       - Mecánica: ritmo. Tocar las cuerdas cuando las notas llegan a la línea; la música es la del juego, con la escala de `music.ts`.
+       - Al tocar bien, Saúl «tenía refrigerio y estaba mejor» (16:23).
+       - No mostrar ni dramatizar «el espíritu malo» más allá del texto: el narrador lo cita y la escena se centra en la música.
+  - **Mundo:**
+    - Belén de día (reusar `createBelen` con otra hora);
+    - un campo de ovejas;
+    - la casa de Saúl en Gabaa: interior simple o patio con columnas. Es un mapa nuevo chico.
+  - **Personajes nuevos:** Samuel (anciano, manto, cuerno de aceite), ancianos de Belén, siervos de Saúl, el becerro, el asno.
+  - **Encadenar:** la pantalla final de este episodio invita a jugar «La honda de David», que pasa a ser el episodio 3 en orden cronológico. El orden de la lista lo decide el usuario: dejar el episodio 1 primero y anotarlo.
+  - **Tareas internas** (marcar a medida que se hacen):
+    - [ ] F1.1 Texto de 1 S 16 (sale de E1).
+    - [ ] F1.2 Documento de diseño.
+    - [ ] F1.3 Contenido.
+    - [ ] F1.4 Samuel y el becerro.
+    - [ ] F1.5 Nivel 1.
+    - [ ] F1.6 Nivel 2 (los hijos).
+    - [ ] F1.7 Nivel 3 (el campo).
+    - [ ] F1.8 Nivel 4 (la unción).
+    - [ ] F1.9 Mundo de Gabaa.
+    - [ ] F1.10 Nivel 5 (el arpa, mecánica de ritmo).
+    - [ ] F1.11 Pantalla final del episodio.
+    - [ ] F1.12 Pasada completa y revisión con la lista de la sección 1.
+    - [ ] F1.13 PR.
+- [ ] **F2. Episodio 3 — «Jonás» (Jonás 1–4)** (rama `claude/f2-jonas`). Primero solo el documento de diseño; construirlo si queda tiempo después de F1.
+  - Beats:
+    1. Jonás huye a Jope y se embarca hacia Tarsis (1:1–3).
+    2. La tormenta. Los marineros echan la carga (1:4–5). Mecánica: tirar la carga por la borda con el barco que se mueve.
+    3. Echan suertes y Jonás pide que lo echen al mar (1:7–15).
+    4. El gran pez, tres días (1:17). Escena: interior oscuro; oración en tono de relato (2:1–10), citada y resumida con referencias.
+    5. Nínive. Jonás proclama y la ciudad se arrepiente (3:1–10). Mecánica: recorrer la ciudad (día de camino, 3:4) llevando el mensaje.
+    6. La calabacera y el gusano (4:5–11). Escena final con la pregunta de Dios, citada.
+  - Mundo nuevo: mar con oleaje (shader barato), barco, puerto, ciudad.
+  - Más trabajo de gráficos: planificar el agua aparte y medir el rendimiento.
+- [ ] **F3. Lista de candidatos siguientes.** Solo un documento, `docs/episodios/candidatos.md`.
+  - Para cada candidato, la mecánica que sale del texto y lo que se reutiliza:
+    - Daniel en el foso de los leones (Dn 6): reutiliza el león.
+    - Josué y Jericó (Jos 6): siete vueltas, ritmo y marcha.
+    - El cruce del mar Rojo (Ex 14).
+    - José y sus hermanos (Gn 37).
+    - Nehemías reconstruye el muro (Neh 2–6): construcción.
+    - La oveja perdida (Lc 15:3–7): reutiliza ovejas y campo.
+  - Ordenarlos por costo y beneficio.
+
+### Bloque G — Segunda pasada de detalle a los niveles 1–4 (rama `claude/g-pulido`)
+
+- [ ] **G1. Nivel 4, apuntar.**
+  - Los puntos de la trayectoria muestran casi todo el tiro (18 puntos × 0,027 s ≈ 13 m, con Goliat a 12 m), así que acertar es trivial.
+  - Probar mostrar solo el primer 60 % del recorrido.
+  - Medir cuántos tiros tarda alguien que apunta "a ojo": simular desvíos de ±20 px y contar.
+  - Meta: 1–3 tiros.
+- [ ] **G2. Nivel 4, la carrera de David (17:48).**
+  - El texto dice que David «se dio prisa y corrió al combate».
+  - Que David avance corriendo unos metros hacia Goliat al empezar a apuntar, con la cámara siguiéndolo, y después se plante.
+  - Ajustar la base de la honda (`setBasis`) cuando termine de correr.
+- [ ] **G3. Nivel 4, la armadura.**
+  - Caminar con la armadura de Saúl: balanceo y pasos cortos, con el casco que se mueve, para que se sienta pesada además de lenta.
+- [ ] **G4. Nivel 1, revisión fresca** con la lista de la sección 1 (después de los cambios de los bloques B y C).
+- [ ] **G5. Nivel 2, revisión fresca.**
+- [ ] **G6. Nivel 3, revisión fresca.**
+- [ ] **G7. Nivel 4, revisión fresca.**
+- [ ] **G8. Accesibilidad.**
+  - Tamaño de texto del diálogo (opción grande).
+  - Contraste de la misión sobre el cielo claro.
+  - `prefers-reduced-motion`: menos sacudidas de cámara (`shake`).
+  - Joystick del lado izquierdo o derecho (opción).
+
+### Bloque H — Documentación y cierre (rama `claude/h-docs`)
+
+- [ ] **H1.** Actualizar `docs/hoja-de-ruta.md` con lo hecho: fase 2 y episodios nuevos. Sin cambiar lo que está "por decidir".
+- [ ] **H2.** Actualizar `README` con cómo jugar, `?debug`, `?perf` y el recorrido automático.
+- [ ] **H3.** Resumen final para el usuario en la bitácora:
+  - qué PR hay;
+  - en qué orden unirlos;
+  - qué quedó pendiente;
+  - qué decisiones le tocan a él.
+
+### Si se termina todo
+
+Agregar tareas nuevas al final de esta sección, con el mismo detalle (qué, dónde, por qué y cómo se prueba), en este orden:
+
+1. Construir F2 (Jonás).
+2. Diseñar el siguiente candidato de F3.
+3. Más pulido de gráficos según las capturas.
+
+---
+
+## 4. Bitácora
+
+Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — rama/commit — qué sigue`.
+
+- 2026-12-11 21:50 — Plan escrito. Rama `claude/plan-nocturno` (sale de `claude/nivel4-revision`, PR #5). PRs #2–#5 abiertos, sin unir. Activaciones programadas para las 2:05 y las 7:10 del 12/12. Sigue: **A1**.
