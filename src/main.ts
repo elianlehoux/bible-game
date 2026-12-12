@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { PerfMeter } from './util/perf';
 import { VOL_STEPS } from './game/music';
 import { loadCalidad, saveCalidad, nextCalidad, looksLowEnd, NOMBRE } from './game/quality';
-import { Game, savedLevel, episodeDone } from './game/game';
-import { NIVELES } from './levels';
+import { Game } from './game/game';
+import { EPISODIOS, type Episodio } from './levels';
+import { savedLevel, episodeDone, savedEpisode, saveEpisode } from './game/save';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -61,8 +62,8 @@ function main(): void {
 
   // De fondo en el título se ve el nivel donde quedó el jugador.
   const game = new Game(camera, stage, lowEnd);
-  const reached = savedLevel();
-  game.load(reached);
+  game.setEpisode(savedEpisode(EPISODIOS));
+  game.load(savedLevel(game.ep));
 
   const begin = (n: number) => {
     $('title').hidden = true;
@@ -71,26 +72,52 @@ function main(): void {
   const play = $('playBtn') as HTMLButtonElement;
   play.disabled = false;
   // Con el episodio terminado, el botón principal vuelve a empezar desde el primer nivel.
-  play.addEventListener('click', () => begin(episodeDone() ? 1 : savedLevel()));
-  const list = $('levels');
-  const buttons = NIVELES.map((def) => {
+  play.addEventListener('click', () => begin(episodeDone(game.ep) ? 1 : savedLevel(game.ep)));
+  // Primero se elige el episodio (la lista se oculta mientras haya uno solo) y después el nivel.
+  const epList = $('episodes'), list = $('levels');
+  const epButtons = EPISODIOS.map((ep) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = `${def.n}. ${def.titulo}`;
-    b.addEventListener('click', () => begin(def.n));
-    list.append(b);
+    b.textContent = ep.titulo;
+    b.addEventListener('click', () => chooseEpisode(ep));
+    epList.append(b);
     return b;
   });
+  epList.hidden = EPISODIOS.length < 2;
+  let buttons: HTMLButtonElement[] = [];
   /** Los niveles se desbloquean a medida que se completan. */
   const refreshLevels = () => {
-    const r = savedLevel();
-    play.textContent = episodeDone() ? 'Jugar de nuevo' : r > 1 ? `Seguir: nivel ${r}` : 'Jugar';
-    NIVELES.forEach((def, i) => {
+    const ep = game.ep, r = savedLevel(ep);
+    play.textContent = episodeDone(ep) ? 'Jugar de nuevo' : r > 1 ? `Seguir: nivel ${r}` : 'Jugar';
+    ep.niveles.forEach((def, i) => {
       buttons[i].disabled = def.n > r;
       buttons[i].title = def.n > r ? 'Completa el nivel anterior para desbloquearlo' : def.ref;
     });
+    EPISODIOS.forEach((e, i) => epButtons[i].setAttribute('aria-pressed', String(e === ep)));
   };
-  refreshLevels();
+  /** Muestra los textos y los niveles del episodio elegido. */
+  const showEpisode = () => {
+    const ep = game.ep;
+    $('titleRef').textContent = ep.ref;
+    $('titleDesc').textContent = ep.descripcion;
+    buttons = ep.niveles.map((def) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${def.n}. ${def.titulo}`;
+      b.addEventListener('click', () => begin(def.n));
+      return b;
+    });
+    list.replaceChildren(...buttons);
+    refreshLevels();
+  };
+  const chooseEpisode = (ep: Episodio) => {
+    if (ep === game.ep) return;
+    saveEpisode(ep);
+    game.setEpisode(ep);
+    game.load(savedLevel(ep));
+    showEpisode();
+  };
+  showEpisode();
 
   // Botón de calidad: rota entre automática, alta y ahorro. Se aplica recargando (todavía en el título).
   const qb = $('qualityBtn') as HTMLButtonElement;

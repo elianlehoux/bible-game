@@ -47,13 +47,14 @@
 
     <section class="overlay" id="title">
       <div class="overlay-inner">
-        <span class="kicker">1 Samuel 17</span>
+        <span class="kicker" id="titleRef">1 Samuel 17</span>
         <h1>La honda de David</h1>
-        <p>Cuida el rebaño de tu padre, lleva la comida a tus hermanos por los montes de Judá y enfrenta al gigante en el valle de Ela. Cuatro niveles.</p>
+        <p id="titleDesc">Cuida el rebaño de tu padre, lleva la comida a tus hermanos por los montes de Judá y enfrenta al gigante en el valle de Ela. Cuatro niveles.</p>
         <div class="title-actions">
           <button type="button" class="cta" id="playBtn" disabled>Cargando…</button>
           <button type="button" class="cta ghost" id="installBtn" hidden>Instalar</button>
         </div>
+        <nav class="levels episodes" id="episodes" aria-label="Elegir episodio" hidden></nav>
         <nav class="levels" id="levels" aria-label="Elegir nivel"></nav>
         <div class="settings">
           <button type="button" class="quality" id="qualityBtn">Calidad: Automática</button>
@@ -85,7 +86,7 @@
     <section class="overlay end" id="end" hidden>
       <div class="overlay-inner">
         <span class="kicker">Fin del episodio</span>
-        <h2>La honda de David</h2>
+        <h2 id="endTitle">La honda de David</h2>
         <ol class="recap" id="endRecap"></ol>
         <q id="endQuote"></q>
         <p class="hint" id="endNote"></p>
