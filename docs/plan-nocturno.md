@@ -132,7 +132,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Conviene que cada nivel exporte su "guion de prueba" desde `debug()` para que el recorrido no dependa de coordenadas copiadas.
   - Sirve de prueba de humo después de cada cambio.
   - Probar los 4 niveles y anotar los tiempos de cada tramo en la bitácora como **línea base**.
-- [ ] **A3. Pasada del episodio entero de corrido (1→4), como jugador nuevo.**
+- [x] **A3. Pasada del episodio entero de corrido (1→4), como jugador nuevo.**
   - Borrar `localStorage`, empezar desde la pantalla de título y pasar por las 4 tarjetas de entrada.
   - Medir el tiempo total. La meta de la hoja de ruta es 10–15 min.
   - Revisar:
@@ -142,7 +142,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
     - el botón de música;
     - la pantalla completa.
   - Anotar cada cosa rara con captura y arreglar en esta misma tarea las que sean chicas.
-- [ ] **A4. Pantallas fuera del juego en el teléfono.**
+- [x] **A4. Pantallas fuera del juego en el teléfono.**
   - Revisar título, tarjetas y pantalla final en 375×812 y en 360×640 (teléfono chico).
   - Comprobar que respetan las zonas seguras (`--safe-t`) y que ningún texto se corta.
   - Comprobar que todos los botones miden al menos 44 px.
@@ -449,4 +449,23 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
     - El mapa de la guía del nivel 4 ya no se crea en cada cuadro.
   - Pendiente menor: en el nivel 4, David se traba una vez al salir del bagaje hacia Eliab (cerca de -22.6, -21.5).
   - Sigue: A3.
+- 2026-12-11 23:40 — A3 — Hecha.
+  - Pasada completa desde la pantalla de título, con el guardado borrado: título → tarjeta → niveles 1 a 4 → pantalla final.
+  - Unos 7 min de juego, más unos 10 s por cada pantalla entre niveles. Queda por debajo de la meta de 10–15 min.
+  - Funciona bien:
+    - el guardado: se cerró a mitad del nivel 3 y al volver ofrece «Seguir: nivel 3»;
+    - «Elegir nivel»;
+    - la música: apaga y prende, y recuerda la elección.
+  - Arreglo: con el episodio terminado, el título decía «Seguir: nivel 4». Ahora dice «Jugar de nuevo» y empieza en el nivel 1 (`episodeDone()`).
+  - Pantalla completa: el botón está, pero no se puede probar en el navegador emulado. Queda para el teléfono real.
+- 2026-12-11 23:55 — A4 — Hecha.
+  - Botones de nivel: medían 30 px de alto. Ahora están en dos columnas parejas de 44 px o más.
+  - Botones de música y pantalla completa: de 42 a 44 px.
+  - Pantalla final en 360×640:
+    - «Fin del episodio» quedaba debajo de los botones de arriba;
+    - «Elegir nivel» quedaba cortado abajo.
+  - Arreglo: se reserva lugar arriba, el contenido se centra con `safe center` y en pantallas bajas los dos botones van lado a lado.
+  - Comprobado en 375×812 y 360×640.
+  - Caché del service worker: `honda-v11`.
+  - Sigue: cerrar el bloque A (PR) y empezar B1.
 

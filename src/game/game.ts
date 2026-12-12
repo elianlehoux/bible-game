@@ -28,6 +28,10 @@ const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 
 export function savedLevel(): number {
   try { return clamp(Number(localStorage.getItem(SAVE_KEY)) || 1, 1, NIVELES.length); } catch { return 1; }
 }
+/** El episodio ya se terminó al menos una vez. */
+export function episodeDone(): boolean {
+  try { return Number(localStorage.getItem(SAVE_KEY)) > NIVELES.length; } catch { return false; }
+}
 function saveLevel(n: number): void {
   try { if (n > savedLevel()) localStorage.setItem(SAVE_KEY, String(n)); } catch { /* sin almacenamiento */ }
 }

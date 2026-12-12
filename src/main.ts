@@ -4,7 +4,7 @@ import '@fontsource/figtree/700.css';
 import '@fontsource/marcellus/400.css';
 import './styles.css';
 import * as THREE from 'three';
-import { Game, savedLevel } from './game/game';
+import { Game, savedLevel, episodeDone } from './game/game';
 import { NIVELES } from './levels';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -64,7 +64,8 @@ function main(): void {
   };
   const play = $('playBtn') as HTMLButtonElement;
   play.disabled = false;
-  play.addEventListener('click', () => begin(savedLevel()));
+  // Con el episodio terminado, el botón principal vuelve a empezar desde el primer nivel.
+  play.addEventListener('click', () => begin(episodeDone() ? 1 : savedLevel()));
   const list = $('levels');
   const buttons = NIVELES.map((def) => {
     const b = document.createElement('button');
@@ -77,7 +78,7 @@ function main(): void {
   /** Los niveles se desbloquean a medida que se completan. */
   const refreshLevels = () => {
     const r = savedLevel();
-    play.textContent = r > 1 ? `Seguir: nivel ${r}` : 'Jugar';
+    play.textContent = episodeDone() ? 'Jugar de nuevo' : r > 1 ? `Seguir: nivel ${r}` : 'Jugar';
     NIVELES.forEach((def, i) => {
       buttons[i].disabled = def.n > r;
       buttons[i].title = def.n > r ? 'Completa el nivel anterior para desbloquearlo' : def.ref;
