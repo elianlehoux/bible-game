@@ -39,6 +39,19 @@ export interface PlayerApi {
   teleport(x: number, z: number, yaw?: number): void;
 }
 
+/**
+ * Pista para el recorrido automático de prueba (`__game.autoplay`, solo con `?debug`):
+ * adónde caminar y cuándo tocar el botón cuando lo genérico (seguir la flecha guía) no alcanza.
+ */
+export interface BotHint {
+  /** Punto al que caminar. Si falta, se usa `guide()`. */
+  go?: Point | null;
+  /** true: tocar el botón de acción ahora. false: no tocarlo aunque haya acción. Si falta, se toca cuando hay acción. */
+  act?: boolean;
+  /** Algo que preparar antes de tocar (por ejemplo, apuntar la honda). */
+  prep?: () => void;
+}
+
 /** Lo que el juego le presta a cada nivel. */
 export interface LevelCtx {
   readonly hud: Hud;
@@ -85,6 +98,8 @@ export interface Level {
   /** Si `start` devuelve true, el arrastre es del nivel (apuntar) y no mueve la cámara. */
   drag?: { start(): boolean; move(dx: number, dy: number): void; end(cancelled: boolean): void };
   debug?(): Record<string, unknown>;
+  /** Pista para el recorrido automático de prueba (ver `BotHint`). */
+  bot?(): BotHint | null;
 }
 
 export interface LevelDef {

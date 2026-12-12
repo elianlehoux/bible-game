@@ -24,6 +24,8 @@ export class Hud {
   private cardEl = $('levelCard');
   private fadeEl = $('fade');
   private chapEl = $('chapter');
+  /** Cambia cada vez que empieza o se corta una pantalla entre niveles: así se ignoran los pasos viejos. */
+  private chapGen = 0;
   private toastT = 0;
   private toastQueue: { text: string; t: number }[] = [];
   private relatoEl = $('relato');
@@ -78,7 +80,7 @@ export class Hud {
    * `onBlack` se llama ya a oscuras (para cargar el nivel nuevo); `onDone`, al volver a la imagen.
    */
   chapter(def: LevelDef, total: number, onBlack: () => void, onDone: () => void): void {
-    const el = this.chapEl;
+    const el = this.chapEl, gen = ++this.chapGen;
     $('chapKicker').textContent = `Nivel ${def.n} de ${total}`;
     $('chapTitle').textContent = def.titulo;
     $('chapText').textContent = def.entrada?.texto ?? def.resumen;
@@ -88,13 +90,14 @@ export class Hud {
     const words = (def.entrada?.texto ?? def.resumen).split(/\s+/).length;
     let left = false;
     const leave = () => {
-      if (left) return;
+      if (left || gen !== this.chapGen) return;
       left = true;
       el.removeEventListener('click', leave);
       el.classList.remove('on');
-      setTimeout(() => { el.hidden = true; onDone(); }, 600);
+      setTimeout(() => { if (gen !== this.chapGen) return; el.hidden = true; onDone(); }, 600);
     };
     setTimeout(() => {
+      if (gen !== this.chapGen) return;
       onBlack();
       // Se puede saltar tocando, pero no antes de un momento (para no saltarlo sin querer).
       setTimeout(() => el.addEventListener('click', leave), 1200);
@@ -102,10 +105,20 @@ export class Hud {
     }, 650);
   }
 
+  /** Corta la pantalla entre niveles si está en curso (los atajos de prueba cargan otro nivel). */
+  cancelChapter(): void {
+    this.chapGen++;
+    this.chapEl.classList.remove('on');
+    this.chapEl.hidden = true;
+  }
+
   closeCard(): void {
     this.cardEl.hidden = true;
     this.cardDone = null;
   }
+
+  /** Hay un fundido a negro en curso (va en tiempo real). */
+  get fading(): boolean { return this.fadeEl.classList.contains('on'); }
 
   /** Funde a negro, llama a `mid` y vuelve a mostrar la escena. */
   fade(mid: () => void): void {

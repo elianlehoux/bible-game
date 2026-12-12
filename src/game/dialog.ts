@@ -19,6 +19,9 @@ export class Dialog {
   /** Número de la línea que se está mostrando (para sincronizar una escena con el diálogo). */
   get index(): number { return this.i; }
 
+  /** La línea que se está mostrando (null si está cerrado). */
+  get current(): Line | null { return this.open ? this.lines[this.i] ?? null : null; }
+
   say(lines: Line[], onEnd?: () => void): void {
     this.lines = lines;
     this.i = 0;

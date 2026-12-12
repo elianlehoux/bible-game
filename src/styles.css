@@ -47,14 +47,15 @@ h1, p { margin: 0; }
 .relato-ref { font-size: 0.75rem; color: var(--ink-dim); }
 .blackout { position: absolute; inset: 0; background: #120e09; opacity: 0; pointer-events: none; transition: opacity 0.35s; z-index: 5; }
 .blackout.on { opacity: 1; }
-.levels { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.levels button { font: 600 0.85rem var(--font-body); color: var(--ink); background: rgba(255, 248, 235, 0.12); border: 1px solid rgba(255, 248, 235, 0.35); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+/* Dos columnas parejas; cada botón mide al menos 44 px de alto para el dedo. */
+.levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 26rem); }
+.levels button { font: 600 0.85rem/1.15 var(--font-body); color: var(--ink); background: rgba(255, 248, 235, 0.12); border: 1px solid rgba(255, 248, 235, 0.35); border-radius: 22px; padding: 6px 12px; min-height: 44px; cursor: pointer; text-wrap: balance; }
 .levels button:disabled { opacity: 0.4; cursor: not-allowed; }
 .levels button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .card { background: linear-gradient(180deg, rgba(20, 16, 10, 0.25), rgba(20, 16, 10, 0.85)); }
 .card .overlay-inner { align-self: center; padding: 0; }
 .topbtns { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); display: flex; gap: 8px; }
-.iconbtn { width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); cursor: pointer; padding: 0; }
+.iconbtn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); cursor: pointer; padding: 0; }
 .iconbtn svg { width: 20px; height: 20px; }
 .iconbtn .mute-x { display: none; }
 .iconbtn[aria-pressed="false"] .mute-x { display: inline; }
@@ -110,7 +111,9 @@ h1, p { margin: 0; }
 .hint { font-size: 0.85rem; }
 .keys { opacity: 0.85; }
 kbd { font: 700 0.78em var(--font-body); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 4px; padding: 0 5px; }
-.end .overlay-inner { align-self: center; padding: 0; gap: 14px; }
+/* Arriba deja lugar a los botones de música y pantalla completa; si no entra, se desplaza sin cortar el principio. */
+.end { padding-top: calc(64px + var(--safe-t)); }
+.end .overlay-inner { align-self: safe center; padding: 0; gap: 14px; }
 .end h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.05; color: #fff; }
 .end { background: linear-gradient(180deg, rgba(20, 16, 10, 0.35), rgba(20, 16, 10, 0.88)); overflow-y: auto; }
 .recap { list-style: none; display: grid; gap: 8px; text-align: left; width: min(100%, 26rem); margin: 4px 0; padding: 0; counter-reset: cap; }
@@ -133,6 +136,13 @@ kbd { font: 700 0.78em var(--font-body); border: 1px solid rgba(255, 255, 255, 0
 .chapter.on .chap-skip { opacity: 0.6; }
 
 @media (hover: none) { .keys { display: none; } }
+/* Teléfonos bajos (360×640): la pantalla final entra entera, con los dos botones lado a lado. */
+@media (max-height: 700px) {
+  .end .overlay-inner { gap: 10px; }
+  .recap { gap: 6px; }
+  .end .title-actions { flex-wrap: nowrap; gap: 8px; }
+  .end .cta { padding: 12px 20px; font-size: 1rem; }
+}
 @media (max-width: 560px) {
   .joy { width: 112px; height: 112px; }
   .knob { width: 48px; height: 48px; }

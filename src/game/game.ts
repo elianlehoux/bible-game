@@ -8,6 +8,7 @@ import { Dialog } from './dialog';
 import { Input } from './input';
 import { Music, type Mood } from './music';
 import { NIVELES } from '../levels';
+import { runAutoplay, runAutoplayAll, type AutoHost, type AutoOptions } from './autoplay';
 import type { Level, LevelCtx, LevelDef, PlayerApi, Target } from '../levels/types';
 
 type Mode = 'title' | 'card' | 'play' | 'end';
@@ -17,6 +18,8 @@ const CAM_PITCH0 = 0.42, CAM_PITCH_MIN = -0.3, CAM_PITCH_MAX = 1.05, CAM_DIST = 
 /** Después de mover la cámara a mano, espera esto antes de volver a seguir a David. */
 const MANUAL_HOLD = 1.2;
 const WALK_SPEED = 6.4;
+/** Ventaja (en metros) del objetivo que señala la flecha guía al elegir con quién hablar. */
+const GUIDE_BONUS = 1.6;
 const SAVE_KEY = 'honda.nivel';
 /** Clima de la música al empezar cada nivel. */
 const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 4: 'tension' };
@@ -24,6 +27,10 @@ const LEVEL_MOOD: Record<number, Mood> = { 1: 'campo', 2: 'campo', 3: 'camino', 
 /** Nivel más alto desbloqueado (se guarda en el navegador). */
 export function savedLevel(): number {
   try { return clamp(Number(localStorage.getItem(SAVE_KEY)) || 1, 1, NIVELES.length); } catch { return 1; }
+}
+/** El episodio ya se terminó al menos una vez. */
+export function episodeDone(): boolean {
+  try { return Number(localStorage.getItem(SAVE_KEY)) > NIVELES.length; } catch { return false; }
 }
 function saveLevel(n: number): void {
   try { if (n > savedLevel()) localStorage.setItem(SAVE_KEY, String(n)); } catch { /* sin almacenamiento */ }
@@ -52,6 +59,8 @@ export class Game {
   private slowT = 0;
   private shakeT = 0;
   private T = 0;
+  /** Durante el recorrido automático de prueba, el ciclo normal no avanza el juego. */
+  private auto = false;
 
   readonly music = new Music();
   private hud = new Hud();
@@ -214,6 +223,10 @@ export class Game {
 
   /** dt: tiempo de juego (puede ir en cámara lenta). rdt: tiempo real. */
   update(dt: number, rdt: number): void {
+    if (!this.auto) this.tick(dt, rdt);
+  }
+
+  private tick(dt: number, rdt: number): void {
     if (!this.level) return;
     if (this.slowT > 0) this.slowT -= rdt;
     if (this.manualHold > 0) this.manualHold -= rdt;
@@ -301,11 +314,18 @@ export class Game {
 
   // ---------- Interfaz y cámara ----------
 
+  /**
+   * Lo que el botón usaría ahora: el objetivo al alcance más cercano. Si la flecha guía señala a alguien que está
+   * al alcance, gana ese aunque otro quede un poco más cerca (Eliab entre sus hermanos, por ejemplo).
+   */
   private findNear(): Target | null {
+    const g = this.level.guide?.() ?? null;
     let best: Target | null = null, bd = Infinity;
     for (const t of this.level.targets()) {
-      const d = Math.hypot(t.x - this.pl.x, t.z - this.pl.z);
-      if (d < (t.r ?? 3.2) && d < bd) { bd = d; best = t; }
+      let d = Math.hypot(t.x - this.pl.x, t.z - this.pl.z);
+      if (d >= (t.r ?? 3.2)) continue;
+      if (g && Math.abs(g.x - t.x) < 0.6 && Math.abs(g.z - t.z) < 0.6) d -= GUIDE_BONUS;
+      if (d < bd) { bd = d; best = t; }
     }
     return best;
   }
@@ -404,6 +424,41 @@ export class Game {
   // ---------- Pruebas ----------
 
   /** Atajos para pruebas automáticas (solo con ?debug en la URL). */
+  /** Carga el nivel n y lo empieza sin la tarjeta (atajos de prueba). */
+  private playNow(n: number): void {
+    document.getElementById('title')!.hidden = true;
+    document.getElementById('end')!.hidden = true;
+    this.hud.cancelChapter();
+    this.load(n);
+    this.hud.closeCard();
+    this.mode = 'play';
+    this.input.active = true;
+    this.hud.showQuest(true);
+    this.music.setMood(LEVEL_MOOD[n] ?? 'campo');
+    this.level.begin();
+  }
+
+  private autoHost(): AutoHost {
+    const self = this; // eslint-disable-line @typescript-eslint/no-this-alias
+    return {
+      get mode() { return self.mode; },
+      get levelNumber() { return self.levelNumber; },
+      get level() { return self.level; },
+      dialog: self.dialog,
+      input: self.input,
+      get player() { return self.pl; },
+      get camYaw() { return self.camYaw; },
+      get timeScale() { return self.timeScale; },
+      get auto() { return self.auto; },
+      set auto(v) { self.auto = v; },
+      playNow: (n) => self.playNow(n),
+      tick: (dt, rdt) => self.tick(dt, rdt),
+      press: () => self.action(),
+      near: () => self.near,
+      busy: () => self.hud.fading,
+    };
+  }
+
   debugApi() {
     const self = this; // eslint-disable-line @typescript-eslint/no-this-alias
     return {
@@ -418,22 +473,24 @@ export class Game {
       interact: (id: string) => self.level.interact(id),
       teleport: (x: number, z: number) => { self.pl.x = x; self.pl.z = z; },
       /** Carga el nivel n y lo empieza sin la tarjeta. */
-      play: (n: number) => {
-        document.getElementById('title')!.hidden = true;
-        document.getElementById('end')!.hidden = true;
-        self.load(n);
-        self.hud.closeCard();
-        self.mode = 'play';
-        self.input.active = true;
-        self.hud.showQuest(true);
-        self.music.setMood(LEVEL_MOOD[n] ?? 'campo');
-        self.level.begin();
+      play: (n: number) => self.playNow(n),
+      /** Juega solo el nivel n y devuelve cuánto duró cada etapa (ver src/game/autoplay.ts). */
+      autoplay: async (n: number, o?: AutoOptions) => {
+        const r = await runAutoplay(self.autoHost(), n, o);
+        console.table(r.tramos);
+        return r;
+      },
+      /** Juega solo el episodio entero, con las pantallas entre niveles. */
+      autoplayAll: async (o?: AutoOptions) => {
+        const rs = await runAutoplayAll(self.autoHost(), NIVELES.length, o);
+        console.table(rs.map((r) => ({ nivel: r.nivel, ok: r.ok, motivo: r.motivo, total: r.total, trabas: r.trabas })));
+        return rs;
       },
       skipDialog: () => { for (let i = 0; i < 40 && self.dialog.open; i++) self.dialog.advance(), self.dialog.advance(); },
       level$: () => self.level,
       get music() { return self.music.state; },
       /** Avanza el juego s segundos en pasos de 1/30 (sirve con la pestaña oculta). */
-      step: (s: number) => { for (let i = 0; i < s * 30; i++) self.update((1 / 30) * self.timeScale, 1 / 30); },
+      step: (s: number) => { for (let i = 0; i < s * 30; i++) self.tick((1 / 30) * self.timeScale, 1 / 30); },
     };
   }
 }
