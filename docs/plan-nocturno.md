@@ -243,7 +243,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
 - [x] **C10. Pantalla de título.**
   - Composición más cuidada: David de espaldas mirando el valle al atardecer, y el título con la tipografía Marcellus ya incluida.
   - Comprobar que se lea en 360 px.
-- [ ] **C11. Cámara.**
+- [x] **C11. Cámara.**
   - Que no atraviese carpas ni casas (empujar hacia adelante si un colisionador queda entre David y la cámara).
   - Suavizar los cambios de toma en las escenas.
   - Revisar el desafío del nivel 4, el mirador del nivel 3 y la salida del nivel 2.
@@ -611,4 +611,12 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Partida nueva (nivel 1, al atardecer): sol, lomas y David a contraluz. En 375×812 queda bien. En 360×640 David roza la línea «1 Samuel 17», pero el texto se lee.
   - La tipografía Marcellus ya estaba aplicada.
   - Sigue: C11.
+- 2026-12-12 11:40 — C11 — Hecha.
+  - La cámara no entra en carpas, casas ni rocas grandes (`clearSolids`, que se agregó en C2/C3).
+  - Las copas que tienen la cámara adentro, o que se cruzan entre la cámara y David, se ocultan (`canopyCull`) y queda solo el tronco.
+  - Comprobado en la etapa «saul» del nivel 4: antes los árboles del campamento tapaban a David, ahora se lo ve. También bajo el terebinto del arroyo.
+  - Los cambios de toma ya se suavizaban (`rate` de cada toma), así que no se tocaron. El mirador del nivel 3 y la salida del nivel 2 no tienen obstáculos entre la cámara y David.
+  - Queda: las personas no cuentan como obstáculo (Saúl en primer plano al salir de la tienda).
+  - `autoplayAll`: los 4 niveles completos.
+  - Sigue: C12.
 

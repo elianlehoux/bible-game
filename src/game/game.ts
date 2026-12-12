@@ -440,6 +440,12 @@ export class Game {
     }
   }
 
+  /** Oculta las copas que tapan a David (ver `canopyCull`). */
+  private cullTrees(): void {
+    const c = this.camera.position;
+    canopyCull(c.x, c.y, c.z, this.pl.x, H(this.pl.x, this.pl.z) + 1.3, this.pl.z);
+  }
+
   private updateCamera(rdt: number): void {
     if (this.mode === 'title') {
       // David de espaldas, mirando hacia el sol: el cielo arriba y el título abajo, con un vaivén muy lento.
@@ -458,7 +464,7 @@ export class Game {
       this.look.set(this.pl.x + rx * 40, ty - 11 - low, this.pl.z + rz * 40);
       this.camera.position.lerp(this.camPos, 1 - Math.exp(-rdt * 2));
       this.camera.lookAt(this.look);
-      canopyCull(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+      this.cullTrees();
       this.level.world.sun.place(this.pl.x, this.pl.z);
       return;
     }
@@ -490,7 +496,7 @@ export class Game {
       this.camera.position.y += (Math.random() - 0.5) * this.shakeT * 0.5;
     }
     this.camera.lookAt(this.look);
-    canopyCull(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+    this.cullTrees();
     this.level.world.sun.place(this.pl.x, this.pl.z);
     if ((this.lodT -= rdt) <= 0) { this.lodT = 0.25; shadowLod(this.pl.x, this.pl.z); }
   }

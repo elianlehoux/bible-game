@@ -66,13 +66,21 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 export function forgetCanopies(): void { CANOPIES.length = 0; }
 
 /**
- * Oculta la copa de los árboles que tienen la cámara adentro y la vuelve a mostrar al salir. Así, bajo el
- * terebinto del arroyo, la pantalla no se llena de hojas. Solo toca la GPU cuando una copa cambia de estado.
+ * Oculta la copa de los árboles que tienen la cámara adentro o que se cruzan entre la cámara (x, y, z) y David
+ * (px, py, pz), y la vuelve a mostrar cuando deja de estorbar. Así, bajo el terebinto del arroyo o detrás de los
+ * árboles del campamento, David no queda tapado. Solo toca la GPU cuando una copa cambia de estado.
  */
-export function canopyCull(x: number, y: number, z: number): void {
+export function canopyCull(x: number, y: number, z: number, px: number, py: number, pz: number): void {
+  const sx = px - x, sz = pz - z, len2 = sx * sx + sz * sz || 1e-6;
   for (const c of CANOPIES) {
     const dx = x - c.x, dz = z - c.z;
-    const inside = dx * dx + dz * dz < c.r2 && y > c.y0 && y < c.y1;
+    let inside = dx * dx + dz * dz < c.r2 && y > c.y0 && y < c.y1;
+    if (!inside) {
+      // Punto de la línea cámara→David más cercano al centro de la copa (en planta), sin llegar hasta David.
+      const t = Math.max(0, Math.min(0.92, -(dx * sx + dz * sz) / len2));
+      const qx = x + sx * t - c.x, qz = z + sz * t - c.z, qy = y + (py - y) * t;
+      inside = qx * qx + qz * qz < c.r2 * 0.6 && qy > c.y0 && qy < c.y1;
+    }
     if (inside === c.hidden) continue;
     c.hidden = inside;
     for (let k = 0; k < 3; k++) c.mesh.setMatrixAt(c.first + k, inside ? HIDDEN : c.saved[k]);
