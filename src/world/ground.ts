@@ -72,22 +72,89 @@ export function createTerrainMesh(scene: THREE.Scene, o: TerrainOpts): THREE.Mes
   return terrain;
 }
 
+/**
+ * Borde suave: cerca de un camino o de un lecho (a distancia `d`, que empieza en `inner`), mezcla el color con el
+ * de ese borde durante `width` metros. El azar estable `r` de cada triángulo deshace la línea recta.
+ */
+export function softEdge(c: THREE.Color, edge: THREE.Color, d: number, inner: number, width: number, r: number): void {
+  const k = 1 - (d - inner) / width;
+  if (k > 0) c.lerp(edge, Math.min(1, k) * (0.25 + r * 0.6));
+}
+
+/** Manchones de caliza y de tierra desnuda en el pasto, para que las laderas no sean de un solo verde. */
+export function patches(c: THREE.Color, x: number, z: number, rock: THREE.Color, dirt: THREE.Color, noise: (x: number, z: number) => number): void {
+  const a = noise(x * 0.13 + 40, z * 0.13 - 17), b = noise(x * 0.21 - 9, z * 0.21 + 23);
+  if (a > 0.66) c.lerp(rock, Math.min(1, (a - 0.66) * 6) * 0.55);
+  else if (b > 0.7) c.lerp(dirt, Math.min(1, (b - 0.7) * 6) * 0.45);
+}
+
 export interface Water { update(t: number): void }
 
-/** Superficie de agua animada sobre una geometría plana ya ubicada (en el plano XZ). */
-export function createWaterMesh(scene: THREE.Scene, g: THREE.BufferGeometry, y: number): Water {
+export interface WaterOpts {
+  /** Dirección del sol (para el brillo). */
+  sun: THREE.Vector3;
+  /** Qué coordenada de la UV cruza el cauce: 'u' si el arroyo corre a lo largo de v, 'v' si corre a lo largo de u. */
+  across: 'u' | 'v';
+  /** Largo del cauce en metros, para que las ondas tengan el mismo tamaño en cualquier arroyo. */
+  length: number;
+}
+
+/**
+ * Agua de arroyo con un shader barato: ondas que corren con la corriente (desplazamiento de UV), brillo del sol y
+ * espuma en las orillas. El vaivén de la superficie va en el vertex shader, sin tocar la geometría desde la CPU.
+ */
+export function createWaterMesh(scene: THREE.Scene, g: THREE.BufferGeometry, y: number, o: WaterOpts): Water {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, y);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#4d93b6', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.82, flatShading: true }));
-  m.receiveShadow = true;
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    t: { value: 0 },
+    deep: { value: new THREE.Color('#3f7f9e') },
+    shallow: { value: new THREE.Color('#78b2c4') },
+    foam: { value: new THREE.Color('#eef3ee') },
+    sunCol: { value: new THREE.Color('#fff2d2') },
+    sunDir: { value: o.sun.clone().normalize() },
+    len: { value: o.length },
+    acrossU: { value: o.across === 'u' ? 1 : 0 },
+  }]);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms, transparent: true, fog: true, depthWrite: false,
+    vertexShader: `#include <fog_pars_vertex>
+uniform float t; varying vec2 vUv; varying vec3 vW;
+void main() {
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  w.y += sin(t * 1.7 + w.z * 0.45 + w.x * 0.6) * 0.05;
+  vW = w.xyz;
+  vec4 mvPosition = viewMatrix * w;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`,
+    fragmentShader: `#include <fog_pars_fragment>
+uniform float t; uniform float len; uniform float acrossU;
+uniform vec3 deep; uniform vec3 shallow; uniform vec3 foam; uniform vec3 sunCol; uniform vec3 sunDir;
+varying vec2 vUv; varying vec3 vW;
+void main() {
+  float a = mix(vUv.y, vUv.x, acrossU);
+  float l = mix(vUv.x, vUv.y, acrossU) * len;
+  float edge = abs(a - 0.5) * 2.0;
+  vec3 c = mix(deep, shallow, smoothstep(0.25, 1.0, edge));
+  float r1 = sin(l * 1.3 - t * 2.2 + sin(a * 9.0 + l * 0.4) * 1.2);
+  float r2 = sin(l * 2.9 - t * 3.1 + a * 5.0);
+  float rip = 0.5 * (r1 + r2);
+  vec3 n = normalize(vec3(rip * 0.14, 1.0, r2 * 0.14));
+  vec3 h = normalize(normalize(cameraPosition - vW) + sunDir);
+  c += sunCol * pow(max(dot(n, h), 0.0), 90.0) * 1.3;
+  c += vec3(0.05) * smoothstep(0.55, 1.0, rip);
+  float f = smoothstep(0.74, 0.97, edge + rip * 0.07);
+  c = mix(c, foam, f * 0.75);
+  gl_FragColor = vec4(c, mix(0.8, 0.95, f));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`,
+  }));
   scene.add(m);
-  return {
-    update(t) {
-      for (let i = 0; i < p.count; i++) p.setY(i, y + Math.sin(t * 1.7 + p.getZ(i) * 0.45 + p.getX(i) * 0.6) * 0.05);
-      p.needsUpdate = true;
-      g.computeVertexNormals();
-    },
-  };
+  return { update(t) { uniforms.t.value = t; } };
 }
 
 /**

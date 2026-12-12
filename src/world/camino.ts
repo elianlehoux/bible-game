@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bake } from '../util/merge';
 import { vnoise, smooth, clamp, rand } from '../util/math';
-import { createTerrainMesh, createWaterMesh, setGround, type Collider, type World } from './ground';
+import { createTerrainMesh, createWaterMesh, setGround, softEdge, patches, type Collider, type World } from './ground';
 import { createSky, AMANECER } from './sky';
 import { trees, rocks, bushes, grass, scatter, tents, house, Flags, type Spot, type TentDef } from './kit';
 import { mat, mesh } from '../util/materials';
@@ -94,6 +94,9 @@ export function createCamino(lowEnd: boolean): Camino {
       else {
         c.lerpColors(PAL.grassA, PAL.grassB, vnoise(x * 0.09, z * 0.09));
         c.lerp(PAL.dry, smooth(4, 16, y) * 0.6);
+        patches(c, x, z, PAL.rock, PAL.path, vnoise);
+        if (z > Z_END - 8) softEdge(c, PAL.path, ax, 1.3, 1.1, r);
+        softEdge(c, PAL.gravel, Math.abs(z - ARROYO_Z), 3.5, 1.5, r);
       }
     },
   });
@@ -104,7 +107,7 @@ export function createCamino(lowEnd: boolean): Camino {
   const wg = new THREE.PlaneGeometry(130, 2.4, 26, 1);
   wg.rotateX(-Math.PI / 2);
   wg.translate(0, 0, ARROYO_Z);
-  const water = createWaterMesh(scene, wg, heightCamino(0, ARROYO_Z) + 0.55);
+  const water = createWaterMesh(scene, wg, heightCamino(0, ARROYO_Z) + 0.55, { sun: AMANECER.sun!, across: 'v', length: 130 });
 
   // Atrás queda Belén: el mojón de la salida (el mismo del nivel 2) y las casas del pueblo.
   const salida = new THREE.Group();

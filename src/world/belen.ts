@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bake } from '../util/merge';
 import { vnoise, smooth, rand, distPaths } from '../util/math';
-import { createTerrainMesh, setGround, clampEllipse, type Collider, type Point, type World } from './ground';
+import { createTerrainMesh, setGround, clampEllipse, softEdge, patches, type Collider, type Point, type World } from './ground';
 import { createSky, ATARDECER, MANANA } from './sky';
 import { trees, rocks, bushes, grass, scatter, house, stoneWall, arc, type Spot } from './kit';
 import { mat, mesh } from '../util/materials';
@@ -66,12 +66,15 @@ export function createBelen(lowEnd: boolean, hora: 'tarde' | 'manana'): World {
   createTerrainMesh(scene, {
     width: 240, depth: 220, height: heightBelen,
     color(c, x, y, z, slope, r) {
-      if (distPath(x, z) < 1.4 && y < 12) c.copy(PAL.path);
+      const dp = distPath(x, z);
+      if (dp < 1.4 && y < 12) c.copy(PAL.path);
       else if (slope > 0.42 || y > 13 + r * 3) c.copy(r < 0.5 ? PAL.rock : PAL.rockD);
       else if (z < -24 && y > 5 && Math.sin(y * 2.4) > 0.55) c.copy(PAL.terrace); // terrazas de cultivo junto al pueblo
       else {
         c.lerpColors(PAL.grassA, PAL.grassB, vnoise(x * 0.09, z * 0.09));
         c.lerp(PAL.dry, smooth(2, 12, y) * 0.7);
+        patches(c, x, z, PAL.rock, PAL.path, vnoise);
+        if (y < 12) softEdge(c, PAL.path, dp, 1.4, 1.1, r);
       }
     },
   });

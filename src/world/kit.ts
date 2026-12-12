@@ -27,6 +27,29 @@ export function scatter(max: number, tries: number, gen: () => [number, number],
 const LEAF = ['#5b7a37', '#6b8a40', '#7d9752', '#8a9d6e'];
 const OLIVE = ['#7d8c62', '#8d9a73', '#6f7f58', '#97a283'];
 
+/** Copa de un árbol, para ocultarla cuando la cámara queda adentro. */
+interface Canopy { mesh: THREE.InstancedMesh; x: number; z: number; r2: number; y0: number; y1: number; first: number; hidden: boolean; saved: THREE.Matrix4[] }
+const CANOPIES: Canopy[] = [];
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/** Olvida las copas del mapa anterior (se llama al cambiar de nivel). */
+export function forgetCanopies(): void { CANOPIES.length = 0; }
+
+/**
+ * Oculta la copa de los árboles que tienen la cámara adentro y la vuelve a mostrar al salir. Así, bajo el
+ * terebinto del arroyo, la pantalla no se llena de hojas. Solo toca la GPU cuando una copa cambia de estado.
+ */
+export function canopyCull(x: number, y: number, z: number): void {
+  for (const c of CANOPIES) {
+    const dx = x - c.x, dz = z - c.z;
+    const inside = dx * dx + dz * dz < c.r2 && y > c.y0 && y < c.y1;
+    if (inside === c.hidden) continue;
+    c.hidden = inside;
+    for (let k = 0; k < 3; k++) c.mesh.setMatrixAt(c.first + k, inside ? HIDDEN : c.saved[k]);
+    c.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 /** Árboles low poly: tronco y tres copas. `olive` da el verde grisáceo de los olivos. */
 export function trees(scene: THREE.Scene, list: Spot[], colliders: Collider[], olive = false): void {
   if (!list.length) return;
@@ -37,6 +60,8 @@ export function trees(scene: THREE.Scene, list: Spot[], colliders: Collider[], o
   const leaf = (olive ? OLIVE : LEAF).map((c) => new THREE.Color(c));
   list.forEach((t, i) => {
     const y = H(t.x, t.z) - 0.1;
+    const canopy: Canopy = { mesh: crowns, x: t.x, z: t.z, r2: (3 * t.s + 0.6) ** 2, y0: y + 1.0 * t.s - 0.6, y1: y + 4.7 * t.s + 0.6, first: i * 3, hidden: false, saved: [] };
+    CANOPIES.push(canopy);
     dummy.position.set(t.x, y, t.z);
     dummy.rotation.set(0, rand() * 6, (rand() - 0.5) * 0.2);
     dummy.scale.setScalar(t.s);
@@ -50,6 +75,7 @@ export function trees(scene: THREE.Scene, list: Spot[], colliders: Collider[], o
       dummy.scale.set(sc * 1.25, sc * (olive ? 0.65 : 0.8), sc * 1.25);
       dummy.updateMatrix();
       crowns.setMatrixAt(i * 3 + k, dummy.matrix);
+      canopy.saved.push(dummy.matrix.clone());
       crowns.setColorAt(i * 3 + k, pick(leaf));
     }
     colliders.push({ x: t.x, z: t.z, r: 0.55 * t.s });

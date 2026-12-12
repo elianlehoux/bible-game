@@ -198,11 +198,11 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
     - el nivel 4 sigue el mismo día.
   - Agregar luz hemisférica de cielo y suelo si falta. Ajustar `toneMappingExposure` por nivel.
   - Agregar un degradado de bruma en el horizonte que oculte el borde del mapa.
-- [ ] **C2. Terreno con más vida.**
+- [x] **C2. Terreno con más vida.**
   - Variación de color por vértice (tierra, pasto seco, caliza) según pendiente y altura, sin texturas.
   - Bordes del camino más suaves.
   - Lecho del arroyo de Ela con cantos rodados chicos instanciados, que ayudan a que las 5 piedras lisas se lean como "elegidas entre muchas" (1 S 17:40).
-- [ ] **C3. Agua.**
+- [x] **C3. Agua.**
   - Hilo de agua del arroyo en `valle/` con un shader barato: desplazamiento de UV, brillo del sol y espuma en los bordes.
   - Comprobar en gama baja.
 - [ ] **C4. Personajes más expresivos.**
@@ -536,4 +536,18 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - No se tocó la exposición por nivel: con las capturas no hizo falta.
   - `autoplayAll` completa los 4 niveles; en el nivel 4 sigue la traba de siempre, cerca de (−22.6, −21.5).
   - Sigue: C2.
+- 2026-12-12 08:05 — C2 y C3 — Hechas. Además, dos arreglos de cámara de C11 que aparecieron al probar.
+  - C2:
+    - Los bordes del camino y del lecho se funden con el pasto en 1–1,6 m (`softEdge`, con azar por triángulo para que no sea una línea).
+    - Manchones de caliza y de tierra en el pasto (`patches`) en los 3 mapas.
+    - Los cantos rodados del lecho ya estaban: 420 instancias, 260 en gama baja.
+  - C3:
+    - El agua es un shader propio: ondas que corren con la corriente, brillo del sol, orillas más claras con espuma y niebla.
+    - El vaivén pasó al vertex shader. Antes se movían los vértices y se recalculaban las normales en la CPU en cada cuadro.
+  - Arreglos de cámara:
+    - Al salir de la tienda de Saúl (etapa «piedras») la cámara quedaba adentro de la carpa y la pantalla se veía toda violeta. Ahora `clearSolids` acerca la cámara y la sube cuando una carpa, una casa o una roca grande (radio de 1 m o más) queda en medio.
+    - Bajo el terebinto, junto al arroyo, la cámara quedaba dentro de la copa y la pantalla se llenaba de hojas. Ahora la copa que tiene la cámara adentro se oculta (`canopyCull`) y vuelve al salir.
+  - Pendiente: al salir de la tienda, Saúl queda grande en primer plano un momento. Las personas no cuentan como obstáculo para la cámara.
+  - `autoplayAll`: los 4 niveles completos.
+  - Sigue: C4.
 

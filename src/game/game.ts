@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { H, setGround, disposeScene, type Collider } from '../world/ground';
 import { createPerson, animatePerson, removePerson, shadowLod, forgetPeople, type Person, type Look } from '../actors/person';
+import { canopyCull, forgetCanopies } from '../world/kit';
 import { FINAL } from '../content/comun';
 import { clamp, lerpAngle } from '../util/math';
 import { Hud } from './hud';
@@ -160,7 +161,7 @@ export class Game {
 
   /** Construye el nivel n (sin empezarlo). En la pantalla de título se ve de fondo. */
   load(n: number): void {
-    if (this.level) { forgetPeople(); disposeScene(this.scene); }
+    if (this.level) { forgetPeople(); forgetCanopies(); disposeScene(this.scene); }
     this.def = NIVELES[n - 1];
     this.dialog.close();
     this.hud.hideAll();
@@ -399,6 +400,40 @@ export class Game {
       if (need > 0) lift = Math.max(lift, need / t);
     }
     c.y += Math.min(lift, 14);
+    this.clearSolids();
+  }
+
+  /**
+   * Si una carpa, una casa o una roca grande queda entre David y la cámara, acerca la cámara hasta delante del
+   * obstáculo (sin bajarla), para que nunca quede adentro. Solo cuentan los obstáculos de 1 m de radio o más:
+   * los troncos y las piedras chicas no tapan.
+   */
+  private clearSolids(): void {
+    const px = this.pl.x, pz = this.pl.z, c = this.camPos, py = H(px, pz) + 1.3;
+    const dx = c.x - px, dz = c.z - pz, len2 = dx * dx + dz * dz;
+    if (len2 < 1e-4) return;
+    let tmin = 1;
+    for (const o of this.level.world.colliders) {
+      if (o.r < 1) continue;
+      const r = o.r + 0.35, ox = o.x - px, oz = o.z - pz;
+      if (ox * ox + oz * oz < r * r) continue; // David está pegado o adentro: no cuenta.
+      // Primer punto del segmento David→cámara que entra en el círculo del obstáculo.
+      const b = (ox * dx + oz * dz) / len2, cc = (ox * ox + oz * oz - r * r) / len2, disc = b * b - cc;
+      if (disc <= 0) continue;
+      const t = b - Math.sqrt(disc);
+      if (t <= 0 || t >= tmin) continue;
+      // Si a esa distancia la cámara ya pasa por encima del obstáculo, no hace falta acercarla.
+      const y = py + (c.y - py) * t, top = H(o.x, o.z) + Math.min(4.2, o.r * 1.1 + 0.4);
+      if (y > top) continue;
+      tmin = t;
+    }
+    if (tmin < 1) {
+      const t = Math.max(tmin - 0.06, 0.3);
+      c.x = px + dx * t;
+      c.z = pz + dz * t;
+      // Cuanto más se acerca, más sube: mira a David desde arriba, por encima de quien esté cerca.
+      c.y += (1 - t) * 3.2;
+    }
   }
 
   private updateCamera(rdt: number): void {
@@ -430,6 +465,7 @@ export class Game {
       this.camera.position.y += (Math.random() - 0.5) * this.shakeT * 0.5;
     }
     this.camera.lookAt(this.look);
+    canopyCull(this.camera.position.x, this.camera.position.y, this.camera.position.z);
     this.level.world.sun.place(this.pl.x, this.pl.z);
     if ((this.lodT -= rdt) <= 0) { this.lodT = 0.25; shadowLod(this.pl.x, this.pl.z); }
   }
