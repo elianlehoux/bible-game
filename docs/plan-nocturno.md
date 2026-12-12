@@ -605,13 +605,13 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Revisados los 13 retratos en una lámina de prueba.
   - Visto al pasar: en la etapa «saul» del nivel 4, los árboles del campamento tapan a David desde la cámara. Queda para C11.
   - Sigue: C10.
-- 2026-12-12 11:20 — C10 — Hecha.
+- 2026-12-12 12:52 — C10 — Hecha.
   - En el título, la cámara ya no da vueltas por arriba: muestra a David de espaldas, mirando hacia el sol (`SunRig.dir`), con un vaivén muy lento.
   - La cámara va a la altura de su cabeza y mira un poco hacia abajo, así David queda en el tercio de arriba, sobre el título. En pantallas más bajas mira un poco más hacia abajo (según `camera.aspect`).
   - Partida nueva (nivel 1, al atardecer): sol, lomas y David a contraluz. En 375×812 queda bien. En 360×640 David roza la línea «1 Samuel 17», pero el texto se lee.
   - La tipografía Marcellus ya estaba aplicada.
   - Sigue: C11.
-- 2026-12-12 11:40 — C11 — Hecha.
+- 2026-12-12 12:54 — C11 — Hecha.
   - La cámara no entra en carpas, casas ni rocas grandes (`clearSolids`, que se agregó en C2/C3).
   - Las copas que tienen la cámara adentro, o que se cruzan entre la cámara y David, se ocultan (`canopyCull`) y queda solo el tronco.
   - Comprobado en la etapa «saul» del nivel 4: antes los árboles del campamento tapaban a David, ahora se lo ve. También bajo el terebinto del arroyo.
@@ -619,13 +619,13 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Queda: las personas no cuentan como obstáculo (Saúl en primer plano al salir de la tienda).
   - `autoplayAll`: los 4 niveles completos.
   - Sigue: C12.
-- 2026-12-12 13:00 — C12 — Bloque C cerrado.
+- 2026-12-12 12:57 — C12 — Bloque C cerrado.
   - Mediciones en `docs/rendimiento.md`: entre −4 y +13 draw calls según la vista. La pelea con el león quedó por debajo del bloque B al fusionar sus piezas.
   - Capturas en `docs/capturas/` (antes y después donde había, todas de menos de 35 kB).
   - Caché del service worker: `honda-v13`.
   - PR del bloque C, apilado sobre #7.
   - Sigue: bloque D (sonido), en la rama `claude/d-sonido`.
-- 2026-12-12 13:05 — D1 — Hecha (rama `claude/d-sonido`, apilada sobre `claude/c-graficos`).
+- 2026-12-12 13:02 — D1 — Hecha (rama `claude/d-sonido`, apilada sobre `claude/c-graficos`).
   - Efectos en `Music` (WebAudio, sin archivos):
     - pasos (con la armadura, más graves y con un tintineo de bronce);
     - golpe del cayado;
@@ -639,7 +639,7 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Los efectos van por su propio bus de volumen. El botón de silencio ahora actúa sobre la salida general, así que apaga la música y los efectos.
   - Nuevo atajo de prueba `__game.sfx(nombre)`: los 8 efectos suenan sin errores.
   - `autoplayAll`: los 4 niveles completos. En el nivel 1 hubo 2 trabas en una corrida: el león se mueve al azar y otras corridas dieron 0.
-- 2026-12-12 13:20 — D2 y D3 — Hechas. Bloque D cerrado.
+- 2026-12-12 13:03 — D2 y D3 — Hechas. Bloque D cerrado.
   - D2, música del nivel 4:
     - antes era «tensión» todo el nivel;
     - ahora es «camino» en el campamento y «tensión» cuando Goliat sale a desafiar y desde que David sale a su encuentro (etapa «gigante»);
@@ -649,10 +649,10 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - D3: botones «Música» y «Efectos» en el título, que rotan entre 100, 60, 30 y 0 %. Se guardan en `honda.volumen`, y al tocar «Efectos» suena un balido de prueba. El audio sigue sin arrancar hasta el primer toque. En el teléfono los tres ajustes ocupan dos líneas.
   - Caché del service worker: `honda-v14`.
   - PR apilado sobre el del bloque C.
-- 2026-12-12 13:30 — E1 — Hecha (rama `claude/e-textos`, apilada sobre `claude/d-sonido`).
+- 2026-12-12 13:03 — E1 — Hecha (rama `claude/e-textos`, apilada sobre `claude/d-sonido`).
   - `docs/textos/1-samuel-rv1909.md`: 1 Samuel 16, 17 y 18:1–5 de Wikisource (86 versículos), con la URL y la fecha.
   - Se conserva la ortografía de 1909 y solo se quitaron las marcas de wiki.
-- 2026-12-12 13:45 — E2 y E3 — Hechas. Bloque E cerrado.
+- 2026-12-12 13:05 — E2 y E3 — Hechas. Bloque E cerrado.
   - `docs/textos/cotejo-episodio1.md`:
     - las 54 líneas con referencia contra la RV1909, y contra la KJV donde la RV1909 se aparta del hebreo;
     - las decisiones de traducción (bronce como la KJV y el hebreo, aunque la RV1909 dice acero; «jefe de mil»; «valle de Ela»);
