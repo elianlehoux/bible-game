@@ -3,7 +3,11 @@ import * as THREE from 'three';
 /** Sol bajo del oeste: luz de tarde que ilumina a Goliat de frente cuando David lo mira. */
 export const SUN = new THREE.Vector3(-0.62, 0.36, 0.42).normalize();
 
-export interface SunRig { place(x: number, z: number): void }
+export interface SunRig {
+  /** Hacia dónde está el sol (para la toma del título). */
+  dir: THREE.Vector3;
+  place(x: number, z: number): void;
+}
 
 /** Hora del día de cada mapa: dirección del sol y colores del cielo. */
 export interface SkyOpts {
@@ -76,6 +80,7 @@ void main(){
   scene.add(far, near);
 
   return {
+    dir: SUN_DIR,
     // La sombra sigue al jugador para gastar el mapa de sombras solo donde se ve.
     place(x, z) {
       sun.position.set(x + SUN_DIR.x * 90, SUN_DIR.y * 90, z + SUN_DIR.z * 90);

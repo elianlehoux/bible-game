@@ -441,7 +441,28 @@ export class Game {
   }
 
   private updateCamera(rdt: number): void {
-    if (this.mode === 'title' || this.mode === 'end') {
+    if (this.mode === 'title') {
+      // David de espaldas, mirando hacia el sol: el cielo arriba y el título abajo, con un vaivén muy lento.
+      const d = this.level.world.sun.dir, sway = Math.sin(this.T * 0.05) * 0.22;
+      let fx = d.x, fz = d.z;
+      const l = Math.hypot(fx, fz) || 1;
+      fx /= l; fz /= l;
+      const c = Math.cos(sway), s = Math.sin(sway), rx = fx * c - fz * s, rz = fx * s + fz * c;
+      const ty = H(this.pl.x, this.pl.z);
+      this.pl.p.g.rotation.y = this.pl.yaw = Math.atan2(rx, rz);
+      this.camPos.set(this.pl.x - rx * 9, ty + 2.1, this.pl.z - rz * 9);
+      this.clearView();
+      // La cámara va a la altura de la cabeza de David y mira un poco hacia abajo: así el horizonte y David quedan en el tercio de arriba, sobre el título.
+      // En pantallas más bajas (360×640) el título empieza más arriba: la mirada baja un poco más.
+      const low = Math.max(0, this.camera.aspect - 0.46) * 45;
+      this.look.set(this.pl.x + rx * 40, ty - 11 - low, this.pl.z + rz * 40);
+      this.camera.position.lerp(this.camPos, 1 - Math.exp(-rdt * 2));
+      this.camera.lookAt(this.look);
+      canopyCull(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+      this.level.world.sun.place(this.pl.x, this.pl.z);
+      return;
+    }
+    if (this.mode === 'end') {
       // Vuelta lenta alrededor de David.
       const a = this.T * 0.08 + 2.2, ty = H(this.pl.x, this.pl.z);
       this.camPos.set(this.pl.x + Math.sin(a) * 22, ty + 9, this.pl.z + Math.cos(a) * 22);

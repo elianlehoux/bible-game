@@ -240,7 +240,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · *bloqueada* (con mot
   - Hoy el retrato es la inicial.
   - Dibujar retratos simples en SVG o canvas, generados desde el mismo `Look` (color de túnica, piel, barba, casco, corona) para David, Isaí, Eliab, Saúl, Goliat, el narrador (un rollo) y los soldados.
   - Sin imágenes externas.
-- [ ] **C10. Pantalla de título.**
+- [x] **C10. Pantalla de título.**
   - Composición más cuidada: David de espaldas mirando el valle al atardecer, y el título con la tipografía Marcellus ya incluida.
   - Comprobar que se lea en 360 px.
 - [ ] **C11. Cámara.**
@@ -605,4 +605,10 @@ Formato: `AAAA-MM-DD HH:MM — tarea — qué se hizo / midió — estado — ra
   - Revisados los 13 retratos en una lámina de prueba.
   - Visto al pasar: en la etapa «saul» del nivel 4, los árboles del campamento tapan a David desde la cámara. Queda para C11.
   - Sigue: C10.
+- 2026-12-12 11:20 — C10 — Hecha.
+  - En el título, la cámara ya no da vueltas por arriba: muestra a David de espaldas, mirando hacia el sol (`SunRig.dir`), con un vaivén muy lento.
+  - La cámara va a la altura de su cabeza y mira un poco hacia abajo, así David queda en el tercio de arriba, sobre el título. En pantallas más bajas mira un poco más hacia abajo (según `camera.aspect`).
+  - Partida nueva (nivel 1, al atardecer): sol, lomas y David a contraluz. En 375×812 queda bien. En 360×640 David roza la línea «1 Samuel 17», pero el texto se lee.
+  - La tipografía Marcellus ya estaba aplicada.
+  - Sigue: C11.
 
